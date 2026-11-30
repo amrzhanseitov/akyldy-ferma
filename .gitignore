@@ -9,7 +9,7 @@
 *.tfstate.*
 *.tfvars
 
-# builds (the desktop .exe embeds the cloud key)
+# builds: the desktop .exe embeds the cloud key
 *.exe
 dist/
 build/
