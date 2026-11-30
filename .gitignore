@@ -1,0 +1,17 @@
+# secrets
+.env
+.dev.vars
+*.key
+
+# terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+
+# builds (the desktop .exe embeds the cloud key)
+*.exe
+dist/
+build/
+__pycache__/
+.DS_Store
