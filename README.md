@@ -8,6 +8,8 @@ Final project for the course Internet of Things.
 
 Demo video, 18 seconds: [sorting started from the desktop app](docs/media/sorting-demo.mp4).
 
+Simulation: [the same firmware in Wokwi](https://wokwi.com/projects/482136090767888385).
+
 ## What it does
 
 - **Sorting.** The arm takes the tomato from its spot and holds it over a TCS3200 colour sensor for about 5 seconds. The board reads the colour every 150 ms and takes the majority. Red goes to the main box, green to the waste box. If the colour is not recognised, the tomato goes back to its spot.
@@ -77,6 +79,8 @@ docs/media/                    photo, wiring diagram, demo video
 3. Windows may need the CH340 USB driver from the [WCH site](https://www.wch-ic.com/downloads/CH341SER_EXE.html).
 
 Poses and calibration are stored in the Uno EEPROM. `config/nastroiki.json` is a backup that the desktop app can restore.
+
+To try the firmware without hardware, open the [Wokwi project](https://wokwi.com/projects/482136090767888385) and press the green play button. It runs the same sketch on an Arduino Uno with four servos, a relay, two LEDs, a DHT11 and the IR remote. The TCS3200 colour sensor is a custom chip written in C.
 
 ## Running the desktop app from source
 
