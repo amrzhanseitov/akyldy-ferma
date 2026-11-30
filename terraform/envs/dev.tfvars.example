@@ -3,13 +3,16 @@ env               = "dev"
 account_id        = "your-cloudflare-account-id"
 workers_subdomain = "your-subdomain"
 
-# Names must match what the Worker code reads from env.
+# Names must match what the Worker code reads from env: the device key and the bot token.
 secrets = {
   BOT_TOKEN = "telegram-bot-token-of-a-test-bot"
   FARM_KEY  = "random-key-for-dev"
 }
 
-# Uncomment what the Worker really uses.
-# kv_binding  = "STATE"
-# ai_binding  = "AI"
-# report_cron = "0 4 * * *"
+# Services the farm Worker uses. Binding and class names must match the Worker code.
+ai_binding  = "AI"
+report_cron = "0 4 * * *"
+durable_object = {
+  binding    = "FARM"
+  class_name = "Farm"
+}

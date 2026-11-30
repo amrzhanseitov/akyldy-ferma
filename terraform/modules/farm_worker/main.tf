@@ -1,15 +1,10 @@
-resource "cloudflare_workers_kv_namespace" "state" {
-  count      = var.kv_binding == null ? 0 : 1
-  account_id = var.account_id
-  title      = "${var.script_name}-state"
-}
-
 locals {
   # All bindings share one shape so the list has a single element type.
-  secret_bindings = [for name, value in var.secrets : { name = name, type = "secret_text", text = value, namespace_id = null }]
-  plain_bindings  = [for name, value in var.vars : { name = name, type = "plain_text", text = value, namespace_id = null }]
-  kv_bindings     = var.kv_binding == null ? [] : [{ name = var.kv_binding, type = "kv_namespace", text = null, namespace_id = cloudflare_workers_kv_namespace.state[0].id }]
-  ai_bindings     = var.ai_binding == null ? [] : [{ name = var.ai_binding, type = "ai", text = null, namespace_id = null }]
+  secret_bindings = [for name, value in var.secrets : { name = name, type = "secret_text", text = value, class_name = null }]
+  plain_bindings  = [for name, value in var.vars : { name = name, type = "plain_text", text = value, class_name = null }]
+  ai_bindings     = var.ai_binding == null ? [] : [{ name = var.ai_binding, type = "ai", text = null, class_name = null }]
+  do_bindings     = var.durable_object == null ? [] : [{ name = var.durable_object.binding, type = "durable_object_namespace", text = null, class_name = var.durable_object.class_name }]
+  do_migration    = var.durable_object == null ? false : var.durable_object.migrate
 }
 
 resource "cloudflare_workers_script" "farm" {
@@ -19,7 +14,13 @@ resource "cloudflare_workers_script" "farm" {
   content_sha256     = filesha256(var.script_file)
   main_module        = var.main_module
   compatibility_date = var.compatibility_date
-  bindings           = concat(local.secret_bindings, local.plain_bindings, local.kv_bindings, local.ai_bindings)
+  bindings           = concat(local.secret_bindings, local.plain_bindings, local.ai_bindings, local.do_bindings)
+
+  # First deploy creates the Durable Object class with SQLite storage.
+  migrations = local.do_migration ? {
+    new_tag            = "v1"
+    new_sqlite_classes = [var.durable_object.class_name]
+  } : null
 
   # Workers Logs: requests and errors are visible in the dashboard.
   observability = {

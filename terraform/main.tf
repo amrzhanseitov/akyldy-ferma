@@ -17,7 +17,7 @@ module "farm" {
   script_file       = "${path.root}/${var.script_file}"
   secrets           = var.secrets
   vars              = var.vars
-  kv_binding        = var.kv_binding
+  durable_object    = var.durable_object
   ai_binding        = var.ai_binding
   report_cron       = var.report_cron
 

@@ -1,5 +1,5 @@
 variable "cloudflare_api_token" {
-  description = "API token with the Workers Scripts Edit and Workers KV Storage Edit permissions"
+  description = "API token with the Workers Scripts Edit permission"
   type        = string
   sensitive   = true
 }
@@ -49,10 +49,14 @@ variable "vars" {
   default     = {}
 }
 
-variable "kv_binding" {
-  description = "Binding name for the KV state namespace, null if the Worker does not use KV"
-  type        = string
-  default     = null
+variable "durable_object" {
+  description = "Durable Object binding and class from the Worker code, null if the Worker has none"
+  type = object({
+    binding    = string
+    class_name = string
+    migrate    = optional(bool, true)
+  })
+  default = null
 }
 
 variable "ai_binding" {

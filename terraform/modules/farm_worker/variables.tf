@@ -43,10 +43,14 @@ variable "vars" {
   default     = {}
 }
 
-variable "kv_binding" {
-  description = "If set, a KV namespace for farm state is created and bound under this name"
-  type        = string
-  default     = null
+variable "durable_object" {
+  description = "Durable Object that keeps the PIN, chats, command queue and last readings. migrate = false when the class already exists"
+  type = object({
+    binding    = string
+    class_name = string
+    migrate    = optional(bool, true)
+  })
+  default = null
 }
 
 variable "ai_binding" {
