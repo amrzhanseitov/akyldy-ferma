@@ -1,0 +1,959 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ақылды ферма</title>
+<style>
+:root{
+  --bg:#0c1712;--bg2:#10201a;--card:#14271f;--card2:#1a3127;--line:#24402f;--line2:#2f5140;
+  --tx:#eaf2ec;--tx2:#a9c0b1;--tx3:#6f8a79;
+  --acc:#7dbe6a;--acc2:#a5dd8f;--red:#e5533d;--org:#f0a23b;--grn:#5fb35a;--blue:#4fb3d9;
+  --r:22px;--ease:cubic-bezier(.2,.9,.3,1.25);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:radial-gradient(1200px 700px at 85% -10%,#183326 0%,transparent 60%),radial-gradient(900px 600px at -10% 110%,#132a1f 0%,transparent 60%),var(--bg);
+  color:var(--tx);font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;font-size:14px;overflow:hidden;user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input{font:inherit}
+.mono{font-family:"Cascadia Mono",Consolas,monospace}
+#app{display:grid;grid-template-rows:76px 1fr;height:100vh}
+
+/* ---------- header */
+header{display:flex;align-items:center;gap:22px;padding:0 26px;border-bottom:1px solid var(--line);background:rgba(12,23,18,.7);backdrop-filter:blur(10px)}
+.logo{display:flex;align-items:center;gap:12px}
+.logo svg{width:40px;height:40px}
+.logo b{font-size:19px;letter-spacing:.2px}
+.logo small{display:block;color:var(--tx3);font-size:12px;margin-top:1px}
+nav.tabs{display:flex;gap:4px;flex:none;background:var(--bg2);padding:5px;border-radius:999px;border:1px solid var(--line);margin-left:18px}
+nav.tabs button{padding:9px 16px;white-space:nowrap;border-radius:999px;color:var(--tx2);font-weight:600;transition:all .3s var(--ease)}
+nav.tabs button:hover{color:var(--tx)}
+nav.tabs button.on{background:var(--acc);color:#0c1a10;box-shadow:0 6px 20px rgba(125,190,106,.35)}
+.spacer{flex:1}
+.dn{display:flex;align-items:center;gap:8px;padding:8px 14px 8px 10px;white-space:nowrap;border-radius:999px;background:var(--bg2);border:1px solid var(--line);transition:all .5s}
+.dn svg{width:22px;height:22px;flex:none}
+.dn b{display:block;font-size:14px}.dn small{display:none}
+.dn.day{border-color:rgba(255,214,107,.45)}.dn.night{border-color:rgba(120,150,255,.5);background:rgba(40,52,100,.35)}
+.cv{display:block;font-size:11px;color:var(--tx3);margin-top:4px;font-family:ui-monospace,monospace}
+.conn{display:flex;align-items:center;gap:10px;padding:8px 16px 8px 12px;border-radius:999px;background:var(--bg2);border:1px solid var(--line);cursor:pointer;transition:border-color .3s}
+.conn:hover{border-color:var(--line2)}
+.dot{width:11px;height:11px;border-radius:50%;background:var(--org);position:relative}
+.dot::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid currentColor;color:var(--org);animation:ping 1.6s infinite}
+.conn.ok .dot{background:var(--acc)}.conn.ok .dot::after{color:var(--acc)}
+.conn small{color:var(--tx3);display:block;font-size:11px}
+@keyframes ping{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.6);opacity:0}}
+.stop{width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff7a62,#c2321f);color:#fff;font-weight:800;font-size:11px;letter-spacing:.5px;
+  box-shadow:0 8px 24px rgba(229,83,61,.35),inset 0 2px 0 rgba(255,255,255,.25);transition:transform .25s var(--ease)}
+.stop:hover{transform:scale(1.08)}.stop:active{transform:scale(.92)}
+.stop.hot{animation:alarm 1s infinite}
+@keyframes alarm{0%,100%{box-shadow:0 0 0 0 rgba(229,83,61,.6),0 8px 24px rgba(229,83,61,.35)}50%{box-shadow:0 0 0 14px rgba(229,83,61,0),0 8px 24px rgba(229,83,61,.35)}}
+
+main{position:relative;overflow:hidden}
+.page{position:absolute;inset:0;padding:22px 26px;overflow:auto;opacity:0;transform:translateY(14px);pointer-events:none;transition:opacity .35s,transform .45s var(--ease)}
+.page.on{opacity:1;transform:none;pointer-events:auto}
+.card{background:linear-gradient(180deg,var(--card),#122319);border:1px solid var(--line);border-radius:var(--r);padding:20px;position:relative}
+.card h3{font-size:13px;text-transform:uppercase;letter-spacing:1.6px;color:var(--tx3);font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.banner{display:none;align-items:center;gap:16px;padding:14px 18px;border-radius:16px;margin-bottom:18px;background:rgba(240,162,59,.12);border:1px solid rgba(240,162,59,.4);color:#ffd9a3}
+.banner.show{display:flex;animation:drop .5s var(--ease)}
+.banner b{color:#fff}
+@keyframes drop{from{opacity:0;transform:translateY(-10px)}}
+
+/* ---------- pill buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 18px;border-radius:999px;background:var(--card2);border:1px solid var(--line2);font-weight:600;
+  transition:transform .25s var(--ease),background .2s,border-color .2s;position:relative;overflow:hidden;white-space:nowrap}
+.btn:hover{transform:translateY(-2px);border-color:var(--acc)}
+.btn:active{transform:scale(.95)}
+.btn.pri{background:var(--acc);color:#0c1a10;border-color:var(--acc)}
+.btn.warn{background:rgba(229,83,61,.15);border-color:rgba(229,83,61,.5);color:#ffb3a6}
+.btn.sm{padding:7px 13px;font-size:13px}
+.btn:disabled,.act:disabled,.rb:disabled{opacity:.35;pointer-events:none}
+.rb{width:42px;height:42px;border-radius:50%;background:var(--card2);border:1px solid var(--line2);font-weight:700;display:inline-flex;align-items:center;justify-content:center;
+  transition:transform .25s var(--ease),background .2s;position:relative;overflow:hidden}
+.rb:hover{transform:scale(1.1);background:#22402f}
+.rb.on,.btn.on{background:var(--acc);color:#0c1a10;border-color:var(--acc)}
+.rb:active{transform:scale(.9)}
+.ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.35);transform:scale(0);animation:rip .6s ease-out;pointer-events:none}
+@keyframes rip{to{transform:scale(4);opacity:0}}
+
+/* ---------- dashboard */
+#dash{display:grid;grid-template-columns:1.05fr 1.6fr .95fr;grid-template-rows:auto auto 1fr;gap:18px}
+#dash .banner{grid-column:1/-1;margin:0}
+.robot{grid-row:span 2}
+.job{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;background:var(--bg2);border:1px solid var(--line);margin-bottom:16px;min-height:64px}
+.job .spin{width:30px;height:30px;border-radius:50%;border:3px solid var(--line2);border-top-color:var(--acc);flex:none;opacity:.25}
+.job.busy .spin{animation:rot .8s linear infinite;opacity:1}
+.job b{font-size:16px;display:block}
+.job small{color:var(--tx3)}
+@keyframes rot{to{transform:rotate(360deg)}}
+.gauges{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gauge{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:10px 10px 12px;text-align:center}
+.gauge svg{width:100%;height:auto;display:block}
+.gauge .v{font-size:22px;font-weight:700;margin-top:-6px}
+.gauge .n{font-size:12px;color:var(--tx3)}
+.armv{margin-top:14px;background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:8px 8px 6px;text-align:center}.armv svg{width:100%;display:block}.armv small{color:var(--tx3);font-size:11px}
+#armSvg line,#armSvg circle,#armSvg g{transition:all .25s ease-out}
+.needle{transition:transform .25s ease-out;transform-origin:60px 62px}
+
+.actions{display:flex;justify-content:space-around;align-items:flex-start;padding:10px 4px 4px}
+.actw{display:flex;flex-direction:column;align-items:center;gap:12px;width:130px;text-align:center}
+.actw span{font-weight:600}
+.actw small{color:var(--tx3);font-size:12px;margin-top:-8px}
+.act{width:112px;height:112px;border-radius:50%;position:relative;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 32% 25%,#2d4c3a,#162b21 70%);border:1px solid var(--line2);
+  box-shadow:0 12px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.07);transition:transform .35s var(--ease),box-shadow .3s;overflow:visible}
+.act svg{width:46px;height:46px;transition:transform .35s var(--ease)}
+.act:hover{transform:translateY(-6px) scale(1.05);box-shadow:0 18px 40px rgba(125,190,106,.22)}
+.act:hover svg{transform:scale(1.12) rotate(-6deg)}
+.act:active{transform:scale(.93)}
+.act .k{position:absolute;top:-2px;right:-2px;width:30px;height:30px;border-radius:50%;background:var(--bg);border:1px solid var(--line2);font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;color:var(--acc)}
+.act .need{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);font-size:10px;padding:3px 8px;border-radius:999px;background:var(--org);color:#1b1205;font-weight:800;white-space:nowrap;display:none}
+.act.miss .need{display:block}
+.act.run::before{content:"";position:absolute;inset:-7px;border-radius:50%;background:conic-gradient(var(--acc) 0 30%,transparent 30% 100%);animation:rot 1s linear infinite;
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px))}
+.act.run{box-shadow:0 0 40px rgba(125,190,106,.35)}
+
+.pots{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.potcard{display:flex;flex-direction:column}.pots{flex:1}.pot{border-radius:20px;background:var(--bg2);border:1px solid var(--line);padding:14px;position:relative;overflow:hidden;min-height:190px;display:flex;flex-direction:column}
+.pot .w{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(180deg,rgba(79,179,217,.45),rgba(79,179,217,.15));transition:height 1.2s var(--ease)}
+.pot .w::before{content:"";position:absolute;left:-50%;top:-14px;width:200%;height:28px;background:radial-gradient(14px 10px at 25% 100%,transparent 98%,rgba(79,179,217,.45) 100%) 0 0/56px 28px repeat-x;opacity:.0}
+.pot .w svg{position:absolute;top:-12px;left:0;width:200%;height:14px;animation:wave 3s linear infinite}
+@keyframes wave{to{transform:translateX(-50%)}}
+.pot .t{position:relative;display:flex;justify-content:space-between;align-items:center}
+.pot .t b{font-size:15px}
+.chip{font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--line);color:var(--tx2);letter-spacing:.5px}
+.chip.dry{background:rgba(229,83,61,.2);color:#ff9d8c}.chip.ok{background:rgba(125,190,106,.2);color:var(--acc2)}
+.pot .pct{position:relative;margin-top:auto;font-size:44px;font-weight:800;line-height:1}
+.pot .pct small{font-size:18px;color:var(--tx2);font-weight:600}
+.pot .thr{position:absolute;left:0;right:0;border-top:1px dashed rgba(255,157,140,.55);transition:bottom .6s}
+.pot .thr span{position:absolute;right:8px;top:-17px;font-size:10px;color:#ff9d8c}
+
+.side{display:flex;flex-direction:column;gap:18px;grid-row:span 2}
+.tomato{display:flex;align-items:center;gap:16px}
+.tomato svg{width:92px;height:92px;flex:none}
+.tomato .fruit{transition:fill .6s}
+.tomato b{font-size:18px;display:block}
+.tomato small{color:var(--tx3)}
+.counts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.counts div{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:8px;text-align:center}
+.counts b{font-size:22px;display:block}
+.counts i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.manual{display:flex;justify-content:space-around;gap:10px}
+.mw{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;color:var(--tx2)}
+.mbtn{width:68px;height:68px;border-radius:50%;background:var(--card2);border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;position:relative;transition:transform .3s var(--ease),background .3s,box-shadow .3s}
+.mbtn:hover{transform:scale(1.08)}.mbtn:active{transform:scale(.92)}
+.mbtn svg{width:28px;height:28px}
+.mbtn.on.r{background:var(--red);box-shadow:0 0 26px rgba(229,83,61,.6)}
+.mbtn.on.g{background:var(--grn);box-shadow:0 0 26px rgba(95,179,90,.6)}
+.mbtn.on.p{background:var(--blue);box-shadow:0 0 26px rgba(79,179,217,.6)}
+.mini{display:flex;justify-content:space-between;color:var(--tx2);font-size:13px;padding:6px 0;border-bottom:1px solid var(--line)}
+.mini:last-child{border:0}
+.mini b{color:var(--tx)}
+
+/* ---------- setup */
+#setup{display:grid;grid-template-columns:230px 1fr 400px;gap:18px;align-items:start}
+.steps{display:flex;flex-direction:column;gap:6px;position:sticky;top:0}
+.step{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;text-align:left;color:var(--tx2);transition:background .25s,color .25s,transform .3s var(--ease)}
+.step:hover{background:var(--card);transform:translateX(3px)}
+.step.on{background:var(--card2);color:var(--tx);box-shadow:inset 3px 0 0 var(--acc)}
+.step .n{width:30px;height:30px;border-radius:50%;border:2px solid var(--line2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex:none;transition:all .3s}
+.step.done .n{background:var(--acc);border-color:var(--acc);color:#0c1a10}
+.step small{display:block;font-size:11px;color:var(--tx3)}
+.sec{display:none;flex-direction:column;gap:16px;animation:fadeup .45s var(--ease)}
+.sec.on{display:flex}
+@keyframes fadeup{from{opacity:0;transform:translateY(10px)}}
+.sec>p.hint,.hint{color:var(--tx2);line-height:1.55}
+.hint b{color:var(--tx)}
+.jog{position:sticky;top:0;display:flex;flex-direction:column;gap:12px}
+.jrow{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:12px 14px;transition:border-color .2s}
+.jrow.sel{border-color:var(--acc)}
+.jrow .h{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}
+.jrow .h b{font-size:14px}
+.jrow .h .v{margin-left:auto;font-size:24px;font-weight:800}
+.jrow .h kbd{font-size:10px;color:var(--tx3);border:1px solid var(--line2);border-radius:6px;padding:1px 5px}
+.track{position:relative;height:30px;margin:2px 0 10px}
+.track .zone{position:absolute;top:12px;height:6px;border-radius:3px;background:var(--line)}
+.track .ok{position:absolute;top:12px;height:6px;border-radius:3px;background:linear-gradient(90deg,#3f7a4c,var(--acc))}
+.track input{position:absolute;inset:0;width:100%;-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer}
+.track input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;border:5px solid var(--acc);box-shadow:0 4px 12px rgba(0,0,0,.4);transition:transform .2s var(--ease)}
+.track input:active::-webkit-slider-thumb{transform:scale(1.25)}
+.jrow .bt{display:flex;gap:8px;justify-content:space-between}
+.jrow .bt .rb{width:38px;height:38px;font-size:13px}
+.limrow{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.lim .rng{display:flex;justify-content:space-between;align-items:center;margin:8px 0 12px;font-size:13px;color:var(--tx2)}
+.lim .rng b{font-size:20px;color:var(--tx)}
+.lim .row{display:flex;gap:8px;flex-wrap:wrap}
+.lim .warn360{display:none;margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(229,83,61,.12);border:1px solid rgba(229,83,61,.4);color:#ffb3a6;font-size:13px;line-height:1.45}
+.lim.c360 .warn360{display:block}
+.lim .ok360{display:none;margin-top:10px;color:var(--acc2);font-size:13px}
+.lim.p180 .ok360{display:block}
+.pgroup h4{font-size:13px;color:var(--tx3);margin:6px 0 8px;text-transform:uppercase;letter-spacing:1.2px}
+.prow{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--bg2);border:1px solid var(--line);margin-bottom:8px;transition:border-color .3s,background .3s}
+.prow:hover{border-color:var(--line2)}
+.prow .st{width:12px;height:12px;border-radius:50%;background:var(--line2);flex:none;transition:all .4s var(--ease)}
+.prow.set .st{background:var(--acc);box-shadow:0 0 12px rgba(125,190,106,.7)}
+.prow .nm{flex:1}
+.prow .nm b{display:block;font-size:14px}
+.prow .nm small{color:var(--tx3);font-size:12px}
+.prow .ang{font-size:12px;color:var(--tx3);min-width:110px;text-align:right}
+.prow.flash{animation:flash .9s}
+@keyframes flash{0%{background:rgba(125,190,106,.35)}100%{background:var(--bg2)}}
+.big{font-size:54px;font-weight:800;line-height:1}
+.ring{width:170px;height:170px;position:relative;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .c small{color:var(--tx3)}
+.arc{transition:stroke-dashoffset .8s var(--ease)}
+.flex{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:13px;color:var(--tx2)}
+.kv b{color:var(--tx)}
+.slide{display:flex;align-items:center;gap:14px}
+.slide input{flex:1;accent-color:var(--acc)}
+.slide b{min-width:64px;text-align:right;font-size:18px}
+.swatch{width:84px;height:84px;border-radius:50%;border:3px solid var(--line2);transition:background .5s;flex:none}
+.cbtn{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;color:var(--tx2)}
+.cbtn .rb{width:64px;height:64px}
+.cbtn .rb.set::after{content:"✓";position:absolute;right:-2px;top:-2px;width:22px;height:22px;border-radius:50%;background:var(--acc);color:#0c1a10;font-size:12px;display:flex;align-items:center;justify-content:center}
+.cbtn .rb{overflow:visible}
+.irrow{display:flex;align-items:center;gap:14px;padding:10px 14px;border-radius:14px;background:var(--bg2);border:1px solid var(--line);margin-bottom:8px}
+.irrow b{flex:1}
+.irrow code{color:var(--tx2);min-width:60px}
+.irrow.hit{animation:flash .9s}
+.irlast{font-size:13px;color:var(--tx2)}
+
+/* ---------- ИИ-талдау */
+#ai{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;align-items:start}
+.aicol{display:flex;flex-direction:column;gap:18px}
+.photo{position:relative;border-radius:20px;overflow:hidden;background:var(--bg2);border:1px solid var(--line);aspect-ratio:3/2;display:flex;align-items:center;justify-content:center}
+.photo img{width:100%;height:100%;object-fit:cover;display:none;animation:fade .5s}
+.photo.has img{display:block}.photo.has .ph{display:none}
+.photo .ph{color:var(--tx3);text-align:center;line-height:1.6;padding:20px}
+.photo .ph svg{width:64px;height:64px;opacity:.5;display:block;margin:0 auto 8px}
+.photo .ov{position:absolute;inset:0;background:rgba(8,16,12,.55);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-weight:600;backdrop-filter:blur(2px)}
+.photo.run .ov{display:flex}
+.photo .ov .spin{width:46px;height:46px;border-radius:50%;border:4px solid var(--line2);border-top-color:var(--acc);animation:rot .8s linear infinite}
+.photo .scan{position:absolute;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,var(--acc2),transparent);box-shadow:0 0 18px var(--acc);display:none;animation:scan 1.6s ease-in-out infinite}
+.photo.run .scan{display:block}
+@keyframes scan{0%{top:0}50%{top:calc(100% - 3px)}100%{top:0}}
+.photo .tm{position:absolute;left:12px;bottom:12px;font-size:12px;padding:4px 10px;border-radius:999px;background:rgba(8,16,12,.7);color:var(--tx2)}
+.aibtns{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.bigbtn{padding:14px 26px;font-size:15px;border-radius:999px}
+.bars{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.bar{display:grid;grid-template-columns:110px 1fr 48px;align-items:center;gap:12px;font-size:13px;color:var(--tx2)}
+.bar .tr{height:12px;border-radius:999px;background:var(--bg2);border:1px solid var(--line);overflow:hidden}
+.bar .tr i{display:block;height:100%;width:0;border-radius:999px;transition:width 1s var(--ease)}
+.bar b{text-align:right;color:var(--tx)}
+.verdict{font-size:19px;line-height:1.5;font-weight:600;min-height:58px}
+.verdict.run{color:var(--tx3)}
+.src{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;letter-spacing:.4px;margin-left:auto;text-transform:none}
+.src.ai{background:rgba(125,190,106,.2);color:var(--acc2)}.src.off{background:rgba(240,162,59,.18);color:#ffcf8a}
+.note{font-size:13px;color:#ffcf8a;margin-top:10px;line-height:1.45}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;gap:12px;align-items:center}
+.tile svg{width:34px;height:34px;flex:none}
+.tile b{font-size:24px;display:block;line-height:1.1}
+.tile small{color:var(--tx3);font-size:12px}
+.pin{display:flex;gap:8px}
+.pin span{width:44px;height:54px;border-radius:14px;background:var(--bg2);border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;color:var(--acc2)}
+.cdot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--org);margin-right:6px}
+.cdot.ok{background:var(--acc);box-shadow:0 0 10px var(--acc)}.cdot.bad{background:var(--red)}
+
+/* ---------- статистика */
+#stat{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;align-content:start}
+#stat .wide{grid-column:1/-1}
+#stat .half{grid-column:span 2}
+.kpi b{font-size:34px;display:block;line-height:1.1;margin-top:6px}
+.kpi small{color:var(--tx3);font-size:13px;display:block;margin-top:4px}
+.kpi .sub{color:var(--tx2);font-size:13px;margin-top:8px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto;text-transform:none;letter-spacing:0}
+.chips button{font:inherit;font-size:12px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--tx2);cursor:pointer}
+.chips button.on{background:var(--acc);border-color:var(--acc);color:#0c1712}
+.chart svg{width:100%;height:260px;display:block}
+.chart .empty{height:260px;display:flex;align-items:center;justify-content:center;color:var(--tx3);text-align:center;line-height:1.6}
+.bars7{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;align-items:end;height:170px;margin-top:10px}
+.bars7 .col{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.bars7 .stk{width:100%;max-width:38px;display:flex;flex-direction:column-reverse;border-radius:8px;overflow:hidden;background:var(--bg2);min-height:4px}
+.bars7 .stk i{display:block;transition:height .8s var(--ease)}
+.bars7 small{color:var(--tx3);font-size:11px}
+.bars7 b{font-size:12px;color:var(--tx2)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--tx2);margin-top:12px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* ---------- log */
+#log{display:flex;flex-direction:column;gap:12px}
+.logbox{flex:1;overflow:auto;background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:12px 16px;font-family:"Cascadia Mono",Consolas,monospace;font-size:12.5px;user-select:text}
+.ll{padding:3px 0;border-bottom:1px solid rgba(36,64,47,.5);display:flex;gap:12px}
+.ll i{color:var(--tx3);font-style:normal;flex:none}
+.ll.err{color:#ff9d8c}.ll.ok{color:var(--acc2)}.ll.board{color:var(--tx2)}
+.cmdline{display:flex;gap:10px}
+.cmdline input{flex:1;background:var(--bg2);border:1px solid var(--line2);border-radius:999px;padding:10px 18px;color:var(--tx);outline:none}
+.cmdline input:focus{border-color:var(--acc)}
+
+/* ---------- toast / modal */
+#toasts{position:fixed;right:24px;bottom:24px;display:flex;flex-direction:column;gap:10px;z-index:50;align-items:flex-end}
+.toast{padding:12px 18px;border-radius:16px;background:#1f3a2c;border:1px solid var(--line2);box-shadow:0 12px 30px rgba(0,0,0,.4);max-width:420px;line-height:1.45;animation:tin .45s var(--ease)}
+.toast.err{background:#3a1f1a;border-color:rgba(229,83,61,.5)}
+.toast.ok{border-color:var(--acc)}
+.toast.out{animation:tout .35s forwards}
+@keyframes tin{from{opacity:0;transform:translateY(16px) scale(.96)}}
+@keyframes tout{to{opacity:0;transform:translateX(30px)}}
+.modal{position:fixed;inset:0;background:rgba(5,10,8,.65);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:60}
+.modal.show{display:flex;animation:fade .25s}
+@keyframes fade{from{opacity:0}}
+.modal .box{background:var(--card);border:1px solid var(--line2);border-radius:26px;padding:28px;width:460px;text-align:center;animation:pop .45s var(--ease)}
+@keyframes pop{from{transform:scale(.9);opacity:0}}
+.modal h2{font-size:20px;margin-bottom:10px}
+.modal p{color:var(--tx2);line-height:1.5;margin-bottom:18px}
+.modal .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.count{font-size:64px;font-weight:800;color:var(--acc);margin:6px 0 14px}
+select{background:var(--bg2);color:var(--tx);border:1px solid var(--line2);border-radius:12px;padding:9px 12px;font:inherit;width:100%}
+#closed{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;font-size:18px;color:var(--tx2);z-index:99}
+::-webkit-scrollbar{width:10px}::-webkit-scrollbar-thumb{background:var(--line);border-radius:10px}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="logo">
+    <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#173225" stroke="#2f5140"/><path d="M20 31c0-8 1-13 0-19" stroke="#7dbe6a" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M20 20c-7 0-10-4-10-8 6 0 10 3 10 8z" fill="#7dbe6a"/><path d="M20 16c5 0 9-3 9-7-6 0-9 3-9 7z" fill="#a5dd8f"/><circle cx="26" cy="26" r="5" fill="#e5533d"/></svg>
+    <div><b>Ақылды ферма</b><small>робот-қолды басқару панелі</small></div>
+  </div>
+  <nav class="tabs">
+    <button data-tab="dash" class="on">Басқару</button>
+    <button data-tab="ai">ИИ-талдау</button>
+    <button data-tab="stat">Статистика</button>
+    <button data-tab="setup">Баптау</button>
+    <button data-tab="log">Журнал</button>
+  </nav>
+  <div class="spacer"></div>
+  <div class="dn" id="dn" title="Жарық датчигі"><svg id="dnI" viewBox="0 0 24 24" fill="none" stroke="#7f9a89" stroke-width="1.8"><circle cx="12" cy="12" r="4"/></svg><div><b id="dnT">Күн / түн</b><small id="dnS">жарық датчигі</small></div></div>
+  <div class="conn" id="conn" title="Портты таңдау"><div class="dot"></div><div><b id="connT">Плата ізделуде…</b><small id="connS">Arduino-ны USB арқылы қосыңыз</small></div></div>
+  <button class="stop" id="stopBtn" title="Тоқтату (Esc)">ТОҚТА</button>
+</header>
+<main>
+
+<!-- ======================= ПУЛЬТ ======================= -->
+<section class="page on" id="dash">
+  <div class="banner" id="bnFw"><div style="flex:1">Платада <b>ескі прошивка</b> тұр. Бағдарлама жаңасын өзі жүктейді, платадағы баптаулар сақталады.</div><button class="btn pri" onclick="flashFw()">Прошивканы жаңарту</button></div>
+  <div class="banner" id="bnRest"><div style="flex:1" id="bnRestT">Платада <b>баптаулар жоқ</b>, бірақ ноутбукта сақталған көшірме бар.</div><button class="btn pri" onclick="restoreLast()">Баптауларды қайтару</button></div>
+  <div class="banner" id="bnSetup"><div style="flex:1">Робот әлі толық бапталмаған: <b id="bnSetupT"></b></div><button class="btn pri" onclick="goSetup()">Баптауға өту</button></div>
+
+  <div class="card robot">
+    <h3>Робот</h3>
+    <div class="job" id="job"><div class="spin"></div><div><b id="jobT">Байланыс жоқ</b><small id="jobS">плата күтілуде</small></div></div>
+    <div class="gauges" id="gauges"></div>
+    <div class="armv"><svg viewBox="0 0 260 150" id="armSvg"><line x1="10" y1="138" x2="250" y2="138" stroke="#24402f" stroke-width="2"/>
+      <rect x="62" y="118" width="56" height="20" rx="6" fill="#1f3a2c" stroke="#2f5140"/>
+      <line id="L1" x1="90" y1="118" x2="90" y2="48" stroke="#7dbe6a" stroke-width="9" stroke-linecap="round"/>
+      <line id="L2" x1="90" y1="48" x2="170" y2="48" stroke="#a5dd8f" stroke-width="7" stroke-linecap="round"/>
+      <g id="GR"><line x1="0" y1="0" x2="16" y2="0" stroke="#eaf2ec" stroke-width="4" stroke-linecap="round"/><line id="J1" x1="16" y1="-6" x2="30" y2="-6" stroke="#eaf2ec" stroke-width="3" stroke-linecap="round"/><line id="J2" x1="16" y1="6" x2="30" y2="6" stroke="#eaf2ec" stroke-width="3" stroke-linecap="round"/></g>
+      <circle cx="90" cy="118" r="6" fill="#0c1712" stroke="#7dbe6a" stroke-width="2"/><circle id="E1" cx="90" cy="48" r="5" fill="#0c1712" stroke="#a5dd8f" stroke-width="2"/></svg><small>қолдың бүйірден көрінісі (шамамен)</small></div>
+  </div>
+
+  <div class="card">
+    <h3>Командалар <span style="margin-left:auto;font-weight:500;letter-spacing:0;text-transform:none">ИК-пульттен де жұмыс істейді</span></h3>
+    <div class="actions" id="actions"></div>
+  </div>
+
+  <div class="side">
+    <div class="card">
+      <h3>Қызанақ</h3>
+      <div class="tomato">
+        <svg viewBox="0 0 100 100"><path d="M50 26c-22 0-36 14-36 33s16 31 36 31 36-12 36-31-14-33-36-33z" class="fruit" id="fruit" fill="#3a4a40"/><path d="M50 30c-4-8-12-10-18-8 6 2 9 5 10 9-6-1-12 1-15 6 7-2 13-1 17 2-2 4-1 9 2 12 1-5 3-8 4-9 1 1 3 4 4 9 3-3 4-8 2-12 4-3 10-4 17-2-3-5-9-7-15-6 1-4 4-7 10-9-6-2-14 0-18 8z" fill="#5fb35a"/><ellipse cx="36" cy="48" rx="7" ry="4" fill="#fff" opacity=".18" transform="rotate(-30 36 48)"/></svg>
+        <div><b id="tomT">Дерек жоқ</b><small id="tomS">«Сұрыптау» батырмасын басыңыз</small></div>
+      </div>
+      <div class="counts"><div><b id="cn0">0</b><small><i style="background:var(--red)"></i>бүгін бакқа</small></div><div><b id="cn1">0</b><small><i style="background:var(--org)"></i>жартылай</small></div><div><b id="cn2">0</b><small><i style="background:var(--grn)"></i>бүгін қоқысқа</small></div></div>
+    </div>
+    <div class="card">
+      <h3>Қолмен басқару</h3>
+      <div class="manual">
+        <div class="mw"><button class="mbtn p" id="mPump" onclick="manualPump()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg></button>Сорғы</div>
+        <div class="mw"><button class="mbtn r" id="mRed" onclick="toggleLed(1)"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="11" r="6"/><rect x="10" y="17" width="4" height="4" rx="1"/></svg></button>Қызыл шам</div>
+        <div class="mw"><button class="mbtn g" id="mGreen" onclick="toggleLed(2)"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="11" r="6"/><rect x="10" y="17" width="4" height="4" rx="1"/></svg></button>Жасыл шам</div>
+        <div class="mw"><button class="mbtn" onclick="cmd('go home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9H3z"/></svg></button>Үйге</div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Қысқаша</h3>
+      <div class="mini"><span>«Құрғақ» шегі</span><b id="sDry">–</b></div>
+      <div class="mini"><span>Суару уақыты</span><b id="sPump">–</b></div>
+      <div class="mini"><span>Ауа</span><b id="sAir">–</b></div>
+      <div class="mini"><span>Жарық</span><b id="sLight">–</b></div>
+      <div class="mini"><span>Түс датчигі</span><b id="sTcs">–</b></div>
+      <div class="mini"><span>Пульттің соңғы батырмасы</span><b id="sIr">–</b></div>
+      <div class="mini"><span>Баптаулар көшірмесі</span><b id="sBak">–</b></div>
+      <div class="mini"><span>Бүгін суарылды</span><b id="sWt">–</b></div>
+      <div class="mini"><span>Бүгін сұрыпталды</span><b id="sSrt">–</b></div>
+      <button class="btn sm" style="margin-top:12px;width:100%" onclick="showTab('stat')">Статистиканы ашу</button>
+    </div>
+  </div>
+
+  <div class="card potcard" style="grid-column:2">
+    <h3>Құмыра · топырақ ылғалдылығы <span style="margin-left:auto;text-transform:none;letter-spacing:0;font-weight:500;display:flex;gap:6px;align-items:center">автосуару <button class="btn sm aw1" onclick="cmd('autow 1')">Қосу</button><button class="btn sm aw0" onclick="cmd('autow 0')">Өшіру</button></span></h3>
+    <div class="pots" id="pots"></div>
+  </div>
+</section>
+
+<!-- ======================= ИИ-ТАЛДАУ ======================= -->
+<section class="page" id="ai">
+  <div class="aicol">
+    <div class="card">
+      <h3>ИИ-көз · камера <span class="src off" id="camChip">камера қосылмаған</span></h3>
+      <div class="photo" id="photo"><img id="aiImg" alt=""><div class="ph"><svg viewBox="0 0 24 24" fill="none" stroke="#a9c0b1" stroke-width="1.5"><path d="M4 7h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="4"/></svg>Сурет әлі жоқ.<br>«Суретке түсіру және талдау» батырмасын басыңыз.</div>
+        <div class="scan"></div><div class="ov"><div class="spin"></div><span id="aiStep">Суретке түсіріп жатыр…</span></div><span class="tm" id="aiTm" style="display:none"></span></div>
+      <div class="aibtns">
+        <button class="btn pri bigbtn" id="aiGo" onclick="aiRun(0)">Суретке түсіру және талдау</button>
+        <button class="btn" onclick="aiRun(1)">Тек сурет</button>
+        <button class="btn sm" id="flashB" onclick="flashT()">Жарқыл: өшірулі</button>
+        <button class="btn sm" onclick="flipCam()">Суретті 180° айналдыру</button>
+        <button class="btn sm" onclick="post('/air/read')">Термометрді оқу</button>
+      </div>
+      <div class="bars">
+        <div class="bar"><span>Сау (жасыл)</span><div class="tr"><i id="lbG" style="background:var(--grn)"></i></div><b id="lvG">–</b></div>
+        <div class="bar"><span>Сарғайған</span><div class="tr"><i id="lbY" style="background:#e3c23b"></i></div><b id="lvY">–</b></div>
+        <div class="bar"><span>Қураған</span><div class="tr"><i id="lbB" style="background:#9a6a3a"></i></div><b id="lvB">–</b></div>
+        <small style="color:var(--tx3)" id="lvP">Жапырақтың түсін бағдарлама өзі санайды, интернет керек емес.</small>
+      </div>
+    </div>
+  </div>
+  <div class="aicol">
+    <div class="card">
+      <h3>Қорытынды <span class="src off" id="aiSrc" style="display:none"></span></h3>
+      <div class="verdict" id="aiText">Әзірге талдау жасалған жоқ.</div>
+      <div class="note" id="aiNote" style="display:none"></div>
+      <small style="color:var(--tx3);display:block;margin-top:10px" id="aiAt"></small>
+    </div>
+    <div class="card">
+      <h3>Датчиктер</h3>
+      <div class="tiles">
+        <div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="#4fb3d9" stroke-width="1.8"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg><div><b id="tSoil">–</b><small>топырақ ылғалдылығы</small></div></div>
+        <div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="#f0a23b" stroke-width="1.8"><path d="M10 13V5a2 2 0 1 1 4 0v8a4 4 0 1 1-4 0z"/></svg><div><b id="tT">–</b><small id="tTs">ауа температурасы</small></div></div>
+        <div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="#a5dd8f" stroke-width="1.8"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h8"/></svg><div><b id="tH">–</b><small id="tHs">ауа ылғалдылығы</small></div></div>
+        <div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="#ffd66b" stroke-width="1.8" id="tLIco"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg><div><b id="tL">–</b><small id="tLs">жарық</small></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Telegram-бот <span class="src off" id="cloudChip">тексерілуде…</span></h3>
+      <div class="flex" style="gap:22px;align-items:flex-start">
+        <div><small style="color:var(--tx3);display:block;margin-bottom:8px">Ботқа жіберілетін PIN-код</small><div class="pin" id="pinBox"><span>–</span><span>–</span><span>–</span><span>–</span></div></div>
+        <div class="kv" style="flex:1"><span>Бот</span><b id="botN">–</b><span>Қосылған телефон</span><b id="botC">–</b><span>ИИ</span><b id="botP">–</b></div>
+      </div>
+      <p class="hint" style="font-size:13px;margin-top:14px">Телефоннан Telegram-да ботты ашып, <b>/start</b> басыңыз да, осы 4 цифрды жіберіңіз. Бот арқылы сурет, ИИ қорытындысы, суару және роботты басқару қолжетімді. Таңертең 9:00-де күнделікті есеп келеді.</p>
+      <div class="flex" style="margin-top:10px"><button class="btn sm" onclick="newPin()">Жаңа PIN</button><span class="hint" style="font-size:12px">Жаңа PIN жасалса, бұрын қосылған телефондар ажыратылады.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= СТАТИСТИКА ======================= -->
+<section class="page" id="stat">
+  <div class="card kpi"><h3>Бүгін суарылды</h3><b id="kW">0 рет</b><small id="kWs">шамамен 0 мл су</small></div>
+  <div class="card kpi"><h3>Бүгін сұрыпталды</h3><b id="kS">0 қызанақ</b><small id="kSs">қызыл 0 · жасыл 0</small></div>
+  <div class="card kpi"><h3>ИИ-талдау бүгін</h3><b id="kA">0 рет</b><small>камера + датчиктер</small></div>
+  <div class="card kpi"><h3>Барлығы</h3><b id="kT">0 рет</b><small id="kTs">0 қызанақ сұрыпталды</small><div class="sub" id="kSince"></div></div>
+  <div class="card wide chart">
+    <h3>Соңғы 24 сағат <span class="chips" id="serBtns"><button data-k="1" class="on">Топырақ ылғалдылығы</button><button data-k="2">Ауа температурасы</button><button data-k="3">Ауа ылғалдылығы</button><button data-k="4">Жарық</button></span></h3>
+    <div id="chart"></div>
+  </div>
+  <div class="card half"><h3>Суару · соңғы 7 күн</h3><div class="bars7" id="b7w"></div><div class="legend"><span><i style="background:#4fb3d9"></i>суару саны</span></div></div>
+  <div class="card half"><h3>Сұрыптау · соңғы 7 күн</h3><div class="bars7" id="b7s"></div><div class="legend"><span><i style="background:var(--red)"></i>қызыл (піскен)</span><span><i style="background:var(--grn)"></i>жасыл (піспеген)</span></div></div>
+  <div class="card wide" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+    <span class="hint" style="font-size:13px;flex:1">Статистика ноутбукта сақталады, бағдарлама жабылса да жоғалмайды. Датчиктер әр 2 минут сайын жазылады. Су мөлшері сорғының жұмыс уақыты бойынша шамамен есептеледі.</span>
+    <button class="btn sm" onclick="post('/stats/now');toast('Датчиктер жазылды','ok')">Қазір жазу</button>
+    <button class="btn sm" onclick="statReset()">Статистиканы тазалау</button>
+  </div>
+</section>
+
+<!-- ======================= НАСТРОЙКА ======================= -->
+<section class="page" id="setup">
+  <div class="steps" id="steps"></div>
+
+  <div>
+    <!-- 1 серво -->
+    <div class="sec" data-sec="servo">
+      <p class="hint">Әр сервоны оң жақтағы жүгірткімен (немесе пернелермен) қол әлі <b>еркін</b> қозғалатын, ештеңеге тірелмейтін шетке дейін жылжытыңыз да, <b>«Мин = осы»</b> немесе <b>«Макс = осы»</b> батырмасын басыңыз. Робот бұл шекарадан ешқашан шықпайды. Бәрі платаға бірден сақталады.</p>
+      <div class="card">
+        <h3>Қолды ортаға келтіру</h3>
+        <p class="hint" style="margin-bottom:12px">Егер қол 0° кезінде ортаға қарап тұрса немесе алға қарағанда артқа көбірек кетсе, серво иінтіректері қисық кигізілген. Батырманы басыңыз: s1, s2, s3 дәл 90°-қа тұрып, сол қалпын ұстайды. Қуатты өшірмей, иінтіректің бұрандасын бұрап алыңыз, буынды біліктен шешіп, қайта былай кигізіңіз: <b>негіз ортаға қарасын</b>, <b>алға-артқа иінтірегі тік тұрсын</b>, <b>жоғары-төмен иінтірегі көлденең тұрсын</b>. Бұранданы қайта бұраңыз.</p>
+        <button class="btn pri" onclick="cmd('center')">s1, s2, s3-ті 90°-қа қою</button>
+      </div>
+      <div class="limrow" id="limits"></div>
+    </div>
+    <!-- 2 захват -->
+    <div class="sec" data-sec="grip">
+      <p class="hint"><b>«Ұстағыш»</b> жүгірткісімен ұстағышты қызанақ еркін өтетіндей ашып, <b>«Ашық = осы»</b> батырмасын басыңыз. Содан кейін қызанақты жеңіл ұстайтындай қысыңыз (серво ызыңдамасын) да, <b>«Жабық = осы»</b> батырмасын басыңыз.</p>
+      <div class="card">
+        <h3>Ұстағыш</h3>
+        <div class="flex" style="gap:28px">
+          <div class="kv"><span>Ашық</span><b id="gOpenV">–</b><span>Жабық</span><b id="gCloseV">–</b></div>
+          <div class="flex"><button class="btn pri" onclick="cmd('gopen')">Ашық = осы</button><button class="btn pri" onclick="cmd('gclose')">Жабық = осы</button></div>
+          <div class="flex"><button class="btn" onclick="cmd('open')">Ашу</button><button class="btn" onclick="cmd('close')">Қысу</button></div>
+        </div>
+      </div>
+    </div>
+    <!-- 3 точки -->
+    <div class="sec" data-sec="poses">
+      <p class="hint">Оң жақтағы жүгірткілермен қолды керек жерге апарып, сол нүктенің <b>«Сақтау»</b> батырмасын басыңыз. <b>«Көрсету»</b> тексеру үшін қолды сақталған нүктеге ақырын апарады. Ұстағыштың күйі нүктеде сақталмайды, ол бөлек ашылып-жабылады.</p>
+      <div id="poseList"></div>
+    </div>
+    <!-- 4 влажность -->
+    <div class="sec" data-sec="moist">
+      <p class="hint">Датчик құмырада тұрады және әр 2 секунд сайын өзі өлшейді. Калибровка бір рет жасалады: датчикті шығарып, құрғатып сүртіңіз де, <b>«Құрғақ = осы»</b> батырмасын басыңыз. Оны топырақтағыдай тереңдікке бір стақан суға салып, <b>«Дымқыл = осы»</b> батырмасын басыңыз. Датчикті құмыраға қайта қойыңыз.</p>
+      <div class="card">
+        <div class="flex" style="gap:30px">
+          <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" stroke="#24402f" stroke-width="9" fill="none"/><circle id="mArc" class="arc" cx="50" cy="50" r="42" stroke="#4fb3d9" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="263.9" stroke-dashoffset="263.9"/></svg>
+            <div class="c"><div class="big" id="mPct">–</div><small>ылғалдылық %</small></div></div>
+          <div style="display:flex;flex-direction:column;gap:14px;flex:1">
+            <div class="kv"><span>Шикі мән</span><b class="mono" id="mRaw">–</b><span>Құрғақ (сақталған)</span><b class="mono" id="mAir">–</b><span>Дымқыл (сақталған)</span><b class="mono" id="mWat">–</b></div>
+            <div class="flex"><button class="btn pri" onclick="cmd('cal air')">Құрғақ = осы</button><button class="btn pri" onclick="cmd('cal water')">Дымқыл = осы</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Суару</h3>
+        <div class="slide"><span style="min-width:150px">Құрғақ, егер төмен болса</span><input type="range" min="5" max="95" id="dryR"><b id="dryV">–</b></div>
+        <div class="slide" style="margin-top:14px"><span style="min-width:150px">Сорғы жұмыс уақыты</span><input type="range" min="2" max="100" id="pumpR"><b id="pumpV">–</b></div>
+        <div class="flex" style="margin-top:16px"><button class="btn" onclick="manualPump()">Сорғыны тексеру</button><span style="margin-left:14px">Автосуару:</span><button class="btn sm aw1" onclick="cmd('autow 1')">Қосу</button><button class="btn sm aw0" onclick="cmd('autow 0')">Өшіру</button></div>
+        <p class="hint" style="margin-top:10px;font-size:13px">Автосуару: топырақ шектен құрғақ болса, сорғы өзі қосылады, бірақ минутына бір реттен жиі емес.</p>
+      </div>
+    </div>
+    <!-- 5 цвет -->
+    <div class="sec" data-sec="color">
+      <p class="hint">Алдымен «Нүктелер» бөлімінде <b>«Түс датчигінің қасында»</b> нүктесін сақтаңыз. Мұнда <b>«Қолды датчикке»</b> батырмасын басыңыз, қызанақсыз <b>«Бос»</b> батырмасын басыңыз. Содан кейін ұстағышқа кезекпен қызыл және жасыл қызанақты салып, сәйкес батырманы басыңыз. Датчикке дейін 1–2 см болсын.</p>
+      <div class="card">
+        <div class="flex" style="gap:26px">
+          <div class="swatch" id="cSw"></div>
+          <div class="kv" style="flex:1"><span>Қазір көріп тұр</span><b id="cCls">–</b><span>R · G · B · C</span><b class="mono" id="cRaw">–</b><span>r · g үлесі</span><b class="mono" id="cN">–</b></div>
+          <div class="flex"><button class="btn" onclick="cmd('go scan')">Қолды датчикке</button><button class="btn pri" onclick="cmd('c?')">Түсті оқу</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Үлгіні сақтау</h3>
+        <p class="hint" style="font-size:13px;margin:-4px 0 12px">Үлгіні сұрыптау кезіндегідей жазыңыз: қызанақты ұстағышқа салып, <b>«Қолды датчикке»</b> басыңыз, сосын түсті басыңыз. Жарық сұрыптау кезіндегідей болсын. Қайта жазуға болады, жаңа мән астында көрінеді.</p>
+        <div class="flex" style="justify-content:space-around">
+          <div class="cbtn"><button class="rb" id="cb3" onclick="calCol(3,'empty')" style="background:#24302a">∅</button>Бос<span class="cv" id="cv3">–</span></div>
+          <div class="cbtn"><button class="rb" id="cb0" onclick="calCol(0,'red')" style="background:var(--red)"></button>Қызыл<span class="cv" id="cv0">–</span></div>
+          <div class="cbtn"><button class="rb" id="cb1" onclick="calCol(1,'orange')" style="background:var(--org)"></button>Қызғылт сары<span class="cv" id="cv1">–</span></div>
+          <div class="cbtn"><button class="rb" id="cb2" onclick="calCol(2,'green')" style="background:var(--grn)"></button>Жасыл<span class="cv" id="cv2">–</span></div>
+        </div>
+      </div>
+    </div>
+    <!-- 6 жарық + ауа -->
+    <div class="sec" data-sec="light">
+      <p class="hint">Жарық датчигі күн мен түнді ажыратады: түнде автосуару өшеді. Калибровка бір рет жасалады: датчикті <b>алақанмен жауып</b>, <b>«Қараңғы = осы»</b> батырмасын басыңыз. Алақанды алып, бөлмедегі әдеттегі жарықта <b>«Жарық = осы»</b> батырмасын басыңыз.</p>
+      <div class="card">
+        <div class="flex" style="gap:30px">
+          <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" stroke="#24402f" stroke-width="9" fill="none"/><circle id="lArc" class="arc" cx="50" cy="50" r="42" stroke="#ffd66b" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="263.9" stroke-dashoffset="263.9"/></svg>
+            <div class="c"><div class="big" id="lPct">–</div><small id="lDay">жарық %</small></div></div>
+          <div style="display:flex;flex-direction:column;gap:14px;flex:1">
+            <div class="kv"><span>Шикі мән</span><b class="mono" id="lRaw">–</b><span>Қараңғы (сақталған)</span><b class="mono" id="lDk">–</b><span>Жарық (сақталған)</span><b class="mono" id="lBr">–</b></div>
+            <div class="flex"><button class="btn pri" onclick="cmd('lcal dark')">Қараңғы = осы</button><button class="btn pri" onclick="cmd('lcal bright')">Жарық = осы</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Түнгі режим</h3>
+        <div class="flex"><span>Түнде автосуаруды өшіру:</span><button class="btn sm nw1" onclick="cmd('night 1')">Қосу</button><button class="btn sm nw0" onclick="cmd('night 0')">Өшіру</button></div>
+        <div class="slide" style="margin-top:14px"><span style="min-width:150px">Түн, егер жарық төмен болса</span><input type="range" min="5" max="60" id="npR"><b id="npV">–</b></div>
+      </div>
+      <div class="card">
+        <h3>Ауа · термометр (камера оқиды)</h3>
+        <div class="kv"><span>Температура</span><b id="dT">–</b><span>Ылғалдылық</span><b id="dH">–</b></div>
+        <p class="hint" style="font-size:13px;margin-top:10px">Бөлмедегі электрондық термометрді өсімдіктің қасына, камераның кадрына, экранын камераға қаратып қойыңыз. Камера оның экранындағы температура мен ылғалдылықты әр 10 минут сайын және әр ИИ-талдау кезінде оқиды (интернет керек). Бірден оқу: «ИИ-талдау» → «Термометрді оқу».</p>
+      </div>
+    </div>
+    <!-- 7 пульт -->
+    <div class="sec" data-sec="ir">
+      <p class="hint">Пульттің кодтары жазылып қойған. Пульт басқа болса, <b>«Үйрету»</b> батырмасын басып, 15 секунд ішінде пульттегі керек батырманы басыңыз. Төменде «Пульттің соңғы сигналы» әр басқан сайын өзгерсе, қабылдағыш жұмыс істеп тұр.</p>
+      <div class="irlast">Пульттің соңғы сигналы: <b id="irLast">–</b></div>
+      <div id="irList"></div>
+    </div>
+    <!-- 7 копия -->
+    <div class="sec" data-sec="backup">
+      <p class="hint">Барлық баптау <b>платаның жадында</b> сақталады және өшіп-жанғанда жоғалмайды. Әр өзгерістен кейін бағдарлама ноутбукқа көшірмесін де сақтап қояды.</p>
+      <div class="card">
+        <h3>Баптаулар көшірмесі</h3>
+        <div class="kv" style="margin-bottom:14px"><span>Соңғы көшірме</span><b id="bkT">–</b><span>Папка</span><b class="mono" id="bkP" style="user-select:text">–</b></div>
+        <div class="flex"><button class="btn pri" onclick="restoreLast()">Көшірмені платаға қайтару</button><button class="btn" onclick="exportCfg()">Файлға сақтау</button><button class="btn" onclick="$('#impF').click()">Файлдан жүктеу</button><input type="file" id="impF" accept=".json" hidden></div>
+      </div>
+      <div class="card">
+        <h3>Платаның прошивкасы</h3>
+        <div class="kv" style="margin-bottom:14px"><span>Платада</span><b id="fwB">–</b><span>Бағдарламада</span><b id="fwA">–</b></div>
+        <div class="flex"><button class="btn pri" onclick="flashFw()">Прошивканы жүктеу</button><span class="hint" style="font-size:13px">Жүктеу алдында Arduino IDE-ді жабыңыз.</span></div>
+      </div>
+      <div class="card">
+        <h3>Тазалау</h3>
+        <div class="flex"><button class="btn warn" id="rstBtn" onclick="factory()">Платаның барлық баптауын өшіру</button><span class="hint" style="font-size:13px">Ноутбуктағы көшірме сақталып қалады.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="jog card" id="jog">
+    <h3>Қолмен қозғау <span style="margin-left:auto;text-transform:none;letter-spacing:0;font-weight:500">Shift = 5° қадам</span></h3>
+  </div>
+</section>
+
+<!-- ======================= ЖУРНАЛ ======================= -->
+<section class="page" id="log">
+  <div class="logbox" id="logbox"></div>
+  <div class="cmdline"><input id="cmdIn" placeholder="Платаға команда (мысалы: list, go home, s1 90)…"><button class="btn pri" onclick="sendRaw()">Жіберу</button><button class="btn" onclick="$('#logbox').innerHTML=''">Тазалау</button></div>
+</section>
+</main>
+</div>
+
+<div id="toasts"></div>
+<div class="modal" id="modal"><div class="box" id="mbox"></div></div>
+<div id="closed">Бағдарлама жабылды. Бұл терезені жаба беруге болады.</div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const SERVOS=[{n:'Негіз',k:['Q','A']},{n:'Алға-артқа',k:['W','S']},{n:'Жоғары-төмен',k:['E','D']},{n:'Ұстағыш',k:['R','F']}];
+const POSES=['home','a1','a2','a3','m1','m2','m3','w1','w2','w3','fa','fg','scan','b1','b2','b3'];
+const PI={};POSES.forEach((p,i)=>PI[p]=i);
+const PMETA={home:['Үй','қол көтеріліп, артқа тартылған, өзі құламай тұрады; нүктелер арасында қол осы арқылы өтеді'],
+ a1:['Құмыра 1 үстінде','қол құмыра үстінде'],a2:['Құмыра 2 үстінде',''],a3:['Құмыра 3 үстінде',''],
+ m1:['Датчик топырақта 1','датчик топыраққа 2–3 см батырылған'],m2:['Датчик топырақта 2',''],m3:['Датчик топырақта 3',''],
+ w1:['Құмыра 1-ді суару','түтік топырақ үстінде'],w2:['Құмыра 2-ні суару',''],w3:['Құмыра 3-ті суару',''],
+ fa:['Лунка үстінде','қызанақтың үстінде, ұстағыш ашық'],fg:['Қызанақты ұстау','ұстағыш қызанақты айнала түсірілген'],
+ scan:['Түс датчигінің қасында','қызанақ датчиктен 1–2 см қашықта'],
+ b1:['Ортақ бак','қызылдар (піскен), жиегінен 3 см жоғары'],b2:['«Жартылай піскен» қорабы','қызғылт сарылар'],b3:['Қоқыс жәшігі','жасылдар (піспеген)']};
+const GROUPS=[['Негізгі',['home']],['Қызанақ',['fa','fg','scan']],['Қайда салу',['b1','b3']]];
+const ACTS=[{n:1,t:'Тексеру',s:'ылғалдылықты өлшеу',i:'<svg viewBox="0 0 24 24" fill="none" stroke="#a5dd8f" stroke-width="1.8" stroke-linecap="round"><path d="M12 2v6M9 8h6l-1 8h-4z"/><path d="M4 21c2-3 5-4 8-4s6 1 8 4"/></svg>'},
+ {n:2,t:'Суару',s:'топырақ құрғақ болса',i:'<svg viewBox="0 0 24 24" fill="none" stroke="#4fb3d9" stroke-width="1.8" stroke-linecap="round"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/></svg>'},
+ {n:3,t:'Нәтиже',s:'шам жыпылықтайды',i:'<svg viewBox="0 0 24 24" fill="none" stroke="#f0a23b" stroke-width="1.8" stroke-linecap="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>'},
+ {n:4,t:'Сұрыптау',s:'қызанақты түсіне қарай',i:'<svg viewBox="0 0 24 24"><path d="M12 7c-5 0-8 3-8 7s3.5 7 8 7 8-3 8-7-3-7-8-7z" fill="#e5533d"/><path d="M12 8c-1-2-3-3-5-2 2 0 3 1 3 2-2 0-3 1-4 2 2-1 4 0 6 0s4-1 6 0c-1-1-2-2-4-2 0-1 1-2 3-2-2-1-4 0-5 2z" fill="#7dbe6a"/></svg>'},
+ {n:5,t:'Авто',s:'суару + сұрыптау',i:'<svg viewBox="0 0 24 24" fill="none" stroke="#a5dd8f" stroke-width="1.8" stroke-linecap="round"><path d="M4 12a8 8 0 0 1 13.7-5.7L20 8.6M20 4v4.6h-4.6M20 12a8 8 0 0 1-13.7 5.7L4 15.4M4 20v-4.6h4.6"/></svg>'}];
+const CLS=[{n:'Піскен',s:'қызыл · ортақ бакқа',c:'#e5533d'},{n:'Жартылай піскен',s:'қызғылт сары',c:'#f0a23b'},{n:'Піспеген',s:'жасыл · қоқысқа',c:'#5fb35a'}];
+const STEPS=[['servo','Серво шекаралары','қол қайда жете алады'],['grip','Ұстағыш','ашық және жабық'],['poses','Нүктелер','қызанақ, датчик, бак'],['moist','Ылғалдылық','құрғақ және дымқыл'],['color','Түс','қызанақ үлгілері'],['light','Жарық және ауа','күн мен түн, термометр'],['ir','ИК-пульт','батырмалар'],['backup','Көшірме мен прошивка','сақтау']];
+const IRN=['1 · Тексеру','2 · Суару','3 · Нәтиже','4 · Сұрыптау','5 · Авто','Тоқта'];
+let hasBackup=false;
+let S={conn:{ok:false},cfg:null,st:null}, curSec='servo', counts=[0,0,0], lastLocal=[0,0,0,0], tgt=[90,90,90,90], selServo=0;
+
+/* ---------------- связь */
+function post(url,obj){return fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj||{})}).catch(()=>{})}
+function cmd(line,key){if(!S.conn.ok){toast('Плата қосылмаған','err');return}post('/cmd',{line,key})}
+function stop(){post('/stop');}
+const es=new EventSource('/events');
+let esFails=0;
+es.onmessage=e=>{esFails=0;handle(JSON.parse(e.data))};
+es.onerror=()=>{if(++esFails>3)$('#closed').style.display='flex'};
+
+function handle(o){
+  switch(o.t){
+    case 'conn':S.conn=o;renderConn();break;
+    case 'cfg':S.cfg=o;renderCfg();break;
+    case 'st':S.st=o;renderSt();break;
+    case 'moist':onMoist(o);break;
+    case 'vote':toast(`5 секундтағы түс: қызыл ${o.red}, жасыл ${o.green}, бос ${o.none}`,'ok');break;
+    case 'auto':toast('Автосуару: топырақ құрғақ болды, суарылды','ok');break;
+    case 'color':onColor(o);break;
+    case 'ir':onIr(o);break;
+    case 'start':break;
+    case 'done':onDone(o);break;
+    case 'err':onErr(o);break;
+    case 'ok':break;
+    case 'calok':toast('Сақталды: '+CALN[o.k]+(o.k<3?` (r ${o.rn} · g ${o.gn})`:` (жарық ${o.c})`),'ok');break;
+    case 'backup':$('#sBak').textContent=$('#bkT').textContent=fmtTime(o.saved);break;
+    case 'flash':onFlash(o);break;
+    case 'log':addLog(o);break;
+    case 'cam':onCam(o);break;
+    case 'cloud':onCloud(o);break;
+    case 'ai':onAi(o);break;
+    case 'toast':toast(o.text,o.kind);break;
+    case 'stats':S.stats=o;renderStats();break;
+    case 'air':S.air=o;renderEnv(S.st);break;
+  }
+  if(!['st','log','cloud','ai','cam','toast','stats','air'].includes(o.t))addLog({kind:'board',text:JSON.stringify(o),ts:o.ts,raw:1});
+}
+
+/* ---------------- UI helpers */
+function toast(text,kind){const d=document.createElement('div');d.className='toast '+(kind||'');d.innerHTML=text;$('#toasts').appendChild(d);const all=$$('#toasts .toast');if(all.length>3)all.slice(0,all.length-3).forEach(x=>x.remove());
+  setTimeout(()=>{d.classList.add('out');setTimeout(()=>d.remove(),400)},kind==='err'?6000:3500)}
+function modal(html){$('#mbox').innerHTML=html;$('#modal').classList.add('show')}
+function closeModal(){$('#modal').classList.remove('show')}
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('.btn,.rb,.act,.mbtn');if(!b)return;const r=b.getBoundingClientRect(),s=document.createElement('span');
+  const d=Math.max(r.width,r.height);s.className='ripple';s.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;b.appendChild(s);setTimeout(()=>s.remove(),600)});
+function fmtTime(iso){if(!iso)return '–';const d=new Date(iso);return d.toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})}
+function busy(){return S.st&&S.st.job&&!['idle','stopped'].includes(S.st.job)}
+
+/* ---------------- tabs */
+$$('nav.tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+function showTab(t){$$('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));$$('.page').forEach(p=>p.classList.toggle('on',p.id===t));setLive()}
+function goSetup(sec){showTab('setup');showSec(sec||firstTodo())}
+
+/* ---------------- dashboard build */
+function polar(a,r){const t=Math.PI*(1-a/180);return [60+r*Math.cos(t),62-r*Math.sin(t)]}
+function arc(a1,a2,r){const p=polar(a1,r),q=polar(a2,r);return `M${p[0].toFixed(1)} ${p[1].toFixed(1)} A${r} ${r} 0 0 1 ${q[0].toFixed(1)} ${q[1].toFixed(1)}`}
+$('#gauges').innerHTML=SERVOS.map((s,i)=>`<div class="gauge"><svg viewBox="0 0 120 74"><path d="${arc(0,180,46)}" stroke="#24402f" stroke-width="8" fill="none" stroke-linecap="round"/>
+ <path id="gz${i}" d="${arc(0,180,46)}" stroke="#3f7a4c" stroke-width="8" fill="none" stroke-linecap="round"/>
+ <g class="needle" id="gn${i}"><line x1="60" y1="62" x2="24" y2="62" stroke="#eaf2ec" stroke-width="3" stroke-linecap="round"/></g><circle cx="60" cy="62" r="6" fill="#7dbe6a"/></svg>
+ <div class="v" id="gv${i}">–</div><div class="n">${s.n}</div></div>`).join('');
+$('#actions').innerHTML=ACTS.map(a=>`<div class="actw"><button class="act" id="act${a.n}" onclick="runAct(${a.n})">${a.i}<span class="k">${a.n}</span><span class="need">баптау керек</span></button><span>${a.t}</span><small>${a.s}</small></div>`).join('');
+$('#pots').innerHTML=[0,1,2].map(i=>`<div class="pot" id="pot${i}"><div class="w" id="pw${i}"><svg viewBox="0 0 200 14" preserveAspectRatio="none"><path d="M0 7 Q12.5 0 25 7 T50 7 T75 7 T100 7 T125 7 T150 7 T175 7 T200 7 V14 H0z" fill="rgba(79,179,217,.45)"/></svg></div>
+ <div class="thr" id="pt${i}"><span>құрғақ</span></div><div class="t"><b>Құмыра</b><span class="chip" id="pc${i}">өлшенбеген</span></div><div class="pct" id="pp${i}">–</div></div>`).join('');
+$('#stopBtn').onclick=stop;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){stop();closeModal()}});
+
+/* missing poses per command (как в прошивке) */
+function nP(){return 1}function hasOr(){return false}
+function needMask(n){return (n==4||n==5)?(1|(1<<10)|(1<<11)|(1<<12)|(1<<13)|(1<<15)):0}
+function missing(n){const c=S.cfg;if(!c||n==3)return 0;let m=needMask(n)&~c.poseSet;if((n==4||n==5)&&(c.gSet&3)!=3)m|=0x10000;return m}
+function missNames(m){const r=[];POSES.forEach((p,i)=>{if(m&(1<<i))r.push(PMETA[p][0])});if(m&0x10000)r.push('Ұстағыш');return r}
+function runAct(n){const m=missing(n);if(m){const names=missNames(m);
+  modal(`<h2>Алдымен баптау керек</h2><p>Бұл команда үшін мына нүктелер жазылмаған:<br><b>${names.slice(0,8).join(', ')}${names.length>8?' және тағы '+(names.length-8):''}</b></p><div class="row"><button class="btn pri" onclick="closeModal();goSetup(${(m&0x10000)&&!(m&0xffff)?"'grip'":"'poses'"})">Баптау</button><button class="btn" onclick="closeModal()">Кейін</button></div>`);return}
+  cmd('run '+n)}
+function manualPump(){const ms=S.cfg?S.cfg.pumpMs:2000;cmd('pump '+ms);const b=$('#mPump');b.classList.add('on');setTimeout(()=>b.classList.remove('on'),ms)}
+function toggleLed(bit){const v=(S.st?S.st.led:0)^bit;cmd('led '+v)}
+
+/* ---------------- render: connection */
+function renderConn(){const c=S.conn;$('#conn').classList.toggle('ok',!!c.ok);
+  $('#connT').textContent=c.ok?'Қосылды · '+c.port:(c.opening?c.opening+' портына қосылуда…':'Плата ізделуде…');
+  $('#connS').textContent=c.ok?(c.fw>=c.need?'прошивка v'+c.fw:'ескі прошивка'):(c.ports&&c.ports.length?'порттар: '+c.ports.length+(c.manual?' · таңдалған '+c.manual:''):'Arduino-ны USB арқылы қосыңыз');
+  $('#bnFw').classList.toggle('show',!!c.ok&&c.fw<c.need);
+  $('#fwB').textContent=c.ok?(c.fw?'v'+c.fw:'ескі'):'–';$('#fwA').textContent='v'+c.need;
+  if(!c.ok){$('#jobT').textContent='Байланыс жоқ';$('#jobS').textContent='плата күтілуде';$('#job').classList.remove('busy')}
+  updateActs()}
+$('#conn').onclick=()=>{const ps=(S.conn.ports||[]);
+  modal(`<h2>Плата порты</h2><p>Әдетте таңдаудың қажеті жоқ, бағдарлама Arduino-ны өзі табады.</p><select id="portSel"><option value="">Автоматты түрде</option>${ps.map(p=>`<option value="${p.dev}" ${S.conn.manual===p.dev?'selected':''}>${p.dev} · ${p.desc}</option>`).join('')}</select>
+  <div class="row" style="margin-top:18px"><button class="btn pri" onclick="post('/port',{port:$('#portSel').value});closeModal()">Дайын</button><button class="btn" onclick="closeModal()">Болдырмау</button></div>`)};
+
+/* ---------------- render: status */
+const JOBS={idle:'Дайын',jog:'Қозғалып жатыр',stopped:'Тоқтатылды',home:'Үйге қайтып жатыр',move:'Қозғалып жатыр',measure:'Ылғалдылық өлшенуде',color:'Түс анықталуда',pump:'Сорғы қосулы',learn:'Пульт батырмасы күтілуде…'};
+function jobText(j){if(JOBS[j])return [JOBS[j],''];const [a,b,c]=j.split(':');
+  if(a==='check')return ['Ылғалдылық өлшенуде',''];if(a==='water')return b==='ok'?['Суару керек емес','топырақ ылғалды']:['Суару','сорғы қосулы'];if(a==='result')return ['Нәтиже көрсетілуде','шам жыпылықтап тұр'];
+  if(a==='spin')return ['360° тексеру','серво s'+b];
+  if(a==='sort'){if(b==='pick')return ['Сұрыптау','қызанақты алып жатыр'];if(b==='scan')return ['Сұрыптау','датчик үстінде ұстап, түсін 5 с оқып жатыр'];if(b==='none')return ['Сұрыптау','түсі анықталмады, қызанақты лункаға қайтарып жатыр'];if(b==='put')return ['Сұрыптау',c==='1'?'ортақ бакқа салып жатыр':'қоқысқа салып жатыр']}
+  return [j,'']}
+function renderSt(){const s=S.st;if(!s)return;const [t,sub]=jobText(s.job);
+  $('#jobT').textContent=t;$('#jobS').textContent=sub||(s.busy?'':(s.job==='idle'?(s.ar===0?'қол демалып тұр, сервода тоқ жоқ':'пульттен немесе осы жерден команда күтуде'):''));
+  $('#job').classList.toggle('busy',busy());$('#stopBtn').classList.toggle('hot',busy());
+  $('#gv3').nextElementSibling.textContent=s.gr===0?'Ұстағыш · демалуда':'Ұстағыш';
+  s.a.forEach((a,i)=>{$('#gn'+i).style.transform=`rotate(${a}deg)`;$('#gv'+i).textContent=a+'°';
+    if(Date.now()-lastLocal[i]>1200){tgt[i]=a;const r=$('#js'+i);if(r){r.value=a;$('#jv'+i).textContent=a+'°'}}});
+  drawArm(s.a);
+  if(s.mr!==undefined&&s.mr>=0){$('#mRaw').textContent=s.mr;const pc=s.mp[0];if(pc>=0){$('#mPct').textContent=pc;$('#mArc').style.strokeDashoffset=263.9*(1-pc/100)}}
+  for(let i=0;i<3;i++)setPot(i,s.mp[i]);
+  $('#mRed').classList.toggle('on',!!(s.led&1));$('#mGreen').classList.toggle('on',!!(s.led&2));$('#mPump').classList.toggle('on',!!s.pump);
+  $('#sTcs').textContent=s.tcs?'орнында':'жауап бермейді';
+  renderEnv(s);renderDN(s);
+  if(s.cls>=0&&s.cls<3)setTomato(s.cls);
+  updateActs()}
+function drawArm(a){const r=Math.PI/180,t1=a[1]*r,t2=(a[2]-90)*r;const x1=90+70*Math.cos(t1),y1=118-70*Math.sin(t1);const x2=x1+80*Math.cos(t2),y2=y1-80*Math.sin(t2);
+  const L1=$('#L1'),L2=$('#L2');L1.setAttribute('x2',x1);L1.setAttribute('y2',y1);L2.setAttribute('x1',x1);L2.setAttribute('y1',y1);L2.setAttribute('x2',x2);L2.setAttribute('y2',y2);
+  $('#E1').setAttribute('cx',x1);$('#E1').setAttribute('cy',y1);$('#GR').setAttribute('transform',`translate(${x2},${y2})`);
+  const c=S.cfg,o=c&&c.gOpen!=c.gClose?Math.max(0,Math.min(1,(a[3]-c.gClose)/(c.gOpen-c.gClose))):0.5,g=2+o*9;
+  $('#J1').setAttribute('y1',-g);$('#J1').setAttribute('y2',-g);$('#J2').setAttribute('y1',g);$('#J2').setAttribute('y2',g)}
+function updateActs(){ACTS.forEach(a=>{const b=$('#act'+a.n);b.classList.toggle('run',!!(S.st&&S.st.cmd==a.n));b.classList.toggle('miss',!!missing(a.n));
+  b.disabled=!S.conn.ok||(busy()&&!(S.st&&S.st.cmd==a.n))})}
+function setPot(i,p){const dry=S.cfg?S.cfg.dry:40;$('#pw'+i).style.height=(p>=0?Math.max(4,p):0)+'%';$('#pt'+i).style.bottom=dry+'%';
+  const c=$('#pc'+i);if(p<0){c.className='chip';c.textContent='өлшенбеген';$('#pp'+i).innerHTML='–';return}
+  $('#pp'+i).innerHTML=p+'<small>%</small>';c.className='chip '+(p<dry?'dry':'ok');c.textContent=p<dry?'ҚҰРҒАҚ':'ҚАЛЫПТЫ'}
+function setTomato(k){$('#fruit').setAttribute('fill',CLS[k].c);$('#tomT').textContent=CLS[k].n;$('#tomS').textContent=CLS[k].s}
+
+/* ---------------- render: config */
+const CALN=['Қызыл','Қызғылт сары','Жасыл','Бос'];
+function calCol(k,nm){if(S.st&&S.st.busy)return toast('Робот бос емес, күте тұрыңыз','err');toast(CALN[k]+': түс оқылып жатыр, 3-5 секунд қозғалтпаңыз…','ok');cmd('cal '+nm)}
+const SUN='<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>',MOON='<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>';
+function renderDN(s){const el=$('#dn');if(!S.conn.ok||!s||s.lx===undefined){el.className='dn';$('#dnT').textContent='Күн / түн';$('#dnS').textContent='плата қосылмаған';return}
+  if(s.lx<0){el.className='dn';$('#dnT').textContent='Күн / түн ?';el.title='Баптау → Жарық: калибровка керек';$('#dnI').innerHTML=SUN;$('#dnI').setAttribute('stroke','#7f9a89');return}
+  const n=!!s.nt;el.className='dn '+(n?'night':'day');$('#dnT').textContent=(n?'Түн':'Күн')+' · '+s.lx+'%';el.title=n?'Түн: жасыл шам жанып тұр, автосуару демалады':'Күн: жарық датчигі бойынша';
+  $('#dnI').innerHTML=n?MOON:SUN;$('#dnI').setAttribute('stroke',n?'#9fb4ff':'#ffd66b')}
+function renderCfg(){const c=S.cfg;
+  if(c.colRef){for(let k=0;k<3;k++){const e=$('#cv'+k);if(e)e.textContent=(c.cSet&(1<<k))?`r ${c.colRef[k][0]} · g ${c.colRef[k][1]}`:'жазылмаған'}const e3=$('#cv3');if(e3)e3.textContent=(c.cSet&8)?'жарық '+c.colEmpty:'жазылмаған'}
+  const np=nP(),or=hasOr();$$('.aw1').forEach(b=>b.classList.toggle('on',!!c.aw));$$('.aw0').forEach(b=>b.classList.toggle('on',!c.aw));
+  [0,1,2].forEach(i=>{$('#pot'+i).style.display=i<np?'':'none'});$('#pots').style.gridTemplateColumns=`repeat(${np},1fr)`;
+  $('#cn1').parentElement.style.display=or?'':'none';$('.counts').style.gridTemplateColumns=`repeat(${or?3:2},1fr)`;$('#cb1').parentElement.style.display=or?'':'none';
+  $('#sDry').textContent=c.dry+' %';$('#sPump').textContent=(c.pumpMs/1000).toFixed(1)+' с';
+  SERVOS.forEach((s,i)=>{const lo=c.lo[i],hi=c.hi[i];$('#gz'+i).setAttribute('d',arc(lo,Math.max(hi,lo+0.5),46));
+    const z=$('#jz'+i);if(z){z.style.left=(lo/180*100)+'%';z.style.width=((hi-lo)/180*100)+'%'}
+    const L=$('#lim'+i);if(L){$('#lo'+i).textContent=lo+'°';$('#hi'+i).textContent=hi+'°'}});
+  $('#gOpenV').textContent=(c.gSet&1)?c.gOpen+'°':'берілмеген';$('#gCloseV').textContent=(c.gSet&2)?c.gClose+'°':'берілмеген';
+  POSES.forEach((p,i)=>{const r=$('#pr'+p);if(!r)return;const set=!!(c.poseSet&(1<<i));r.classList.toggle('set',set);
+    $('#pa'+p).textContent=set?c.poses[i].slice(0,3).join(' · '):'жазылмаған';$('#pg'+p).disabled=!set});
+  $('#mAir').textContent=(c.mSet&1)?c.air:'берілмеген';$('#mWat').textContent=(c.mSet&2)?c.water:'берілмеген';
+  if(document.activeElement!==$('#dryR')){$('#dryR').value=c.dry;$('#dryV').textContent=c.dry+'%'}
+  if(document.activeElement!==$('#pumpR')){$('#pumpR').value=Math.round(c.pumpMs/100);$('#pumpV').textContent=(c.pumpMs/1000).toFixed(1)+' с'}
+  for(let k=0;k<4;k++)$('#cb'+k).classList.toggle('set',!!(c.cSet&(1<<k)));
+  if(c.lSet!==undefined){$('#lDk').textContent=(c.lSet&1)?c.ld:'берілмеген';$('#lBr').textContent=(c.lSet&2)?c.lb:'берілмеген';
+    $$('.nw1').forEach(b=>b.classList.toggle('on',!!c.nw));$$('.nw0').forEach(b=>b.classList.toggle('on',!c.nw));
+    if(document.activeElement!==$('#npR')){$('#npR').value=c.np;$('#npV').textContent=c.np+'%'}}
+  c.ir.forEach((code,b)=>{const e=$('#irc'+b);if(e)e.textContent='0x'+code.toString(16).toUpperCase().padStart(2,'0')});
+  if(S.st)for(let i=0;i<3;i++)setPot(i,S.st.mp[i]);
+  renderSteps();updateActs();
+  const empty=c.poseSet==0&&!(c.gSet)&&!(c.mSet)&&!(c.cSet);$('#bnRest').classList.toggle('show',(empty||!!c.bad)&&hasBackup);
+  $('#bnRestT').innerHTML=c.bad?'Платадағы баптаулар <b>бұзылған</b>, плата оларды тазалады. Сақталған көшірмені қайтарыңыз.':'Платада <b>баптаулар жоқ</b>, бірақ ноутбукта сақталған көшірме бар.';
+  const todo=setupTodo();$('#bnSetup').classList.toggle('show',S.conn.ok&&S.conn.fw>=S.conn.need&&todo.length>0);$('#bnSetupT').textContent=todo.join(', ');
+  if(learnB!==null){closeModal();toast('«'+IRN[learnB]+'» батырмасы жазылды','ok');learnB=null}}
+
+/* ---------------- setup: steps */
+function secDone(k){const c=S.cfg;if(!c)return false;
+  if(k==='servo')return c.lo.some((v,i)=>v>0||c.hi[i]<180);if(k==='grip')return (c.gSet&3)==3;if(k==='poses')return (needMask(5)&~c.poseSet)==0;
+  if(k==='moist')return (c.mSet&3)==3;if(k==='color'){const m=hasOr()?15:13;return (c.cSet&m)==m}if(k==='light')return (c.lSet&3)==3;if(k==='ir')return true;if(k==='backup')return true}
+function setupTodo(){return STEPS.filter(s=>!secDone(s[0])&&!['ir','backup'].includes(s[0])).map(s=>s[1])}
+function firstTodo(){const s=STEPS.find(s=>!secDone(s[0]));return s?s[0]:'servo'}
+$('#steps').innerHTML=STEPS.map((s,i)=>`<button class="step" data-s="${s[0]}" onclick="showSec('${s[0]}')"><span class="n">${i+1}</span><span>${s[1]}<small>${s[2]}</small></span></button>`).join('');
+function renderSteps(){STEPS.forEach(s=>{const b=$(`.step[data-s="${s[0]}"]`);b.classList.toggle('done',secDone(s[0]))});
+  const c=S.cfg;if(c){const nm=needMask(5);let n=0,t=0;for(let i=0;i<16;i++)if(nm&(1<<i)){t++;if(c.poseSet&(1<<i))n++}$(`.step[data-s="poses"] small`).textContent=`${n} / ${t} жазылды`}}
+function showSec(k){curSec=k;$$('.step').forEach(b=>b.classList.toggle('on',b.dataset.s===k));$$('.sec').forEach(s=>s.classList.toggle('on',s.dataset.sec===k));
+  $('#jog').style.visibility=['servo','grip','poses','color'].includes(k)?'visible':'hidden';setLive()}
+let liveOn=false;
+function setLive(){const want=$('#setup').classList.contains('on')&&curSec==='moist'&&S.conn.ok;if(want!==liveOn){liveOn=want;if(S.conn.ok)post('/cmd',{line:'live '+(want?1:0)})}}
+
+/* jog */
+$('#jog').insertAdjacentHTML('beforeend',SERVOS.map((s,i)=>`<div class="jrow" id="jr${i}" onclick="selServo=${i};markSel()"><div class="h"><b>s${i+1} · ${s.n}</b><kbd>${s.k[0]} / ${s.k[1]}</kbd><span class="v" id="jv${i}">–</span></div>
+ <div class="track"><div class="zone" style="left:0;width:100%"></div><div class="ok" id="jz${i}" style="left:0;width:100%"></div><input type="range" min="0" max="180" value="90" id="js${i}"></div>
+ <div class="bt"><button class="rb" onclick="jog(${i},-10)">−10</button><button class="rb" onclick="jog(${i},-5)">−5</button><button class="rb" onclick="jog(${i},-1)">−1</button><button class="rb" onclick="jog(${i},1)">+1</button><button class="rb" onclick="jog(${i},5)">+5</button><button class="rb" onclick="jog(${i},10)">+10</button></div></div>`).join(''));
+function clampS(i,v){const c=S.cfg;v=Math.max(0,Math.min(180,v));if(c)v=Math.max(c.lo[i],Math.min(c.hi[i],v));return v}
+function setTarget(i,v){v=clampS(i,v);tgt[i]=v;lastLocal[i]=Date.now();$('#js'+i).value=v;$('#jv'+i).textContent=v+'°';cmd(`s${i+1} ${v}`,'s'+(i+1))}
+function jog(i,d){setTarget(i,tgt[i]+d)}
+SERVOS.forEach((s,i)=>{$('#js'+i).addEventListener('input',e=>setTarget(i,+e.target.value))});
+function markSel(){SERVOS.forEach((s,i)=>$('#jr'+i).classList.toggle('sel',i===selServo))}markSel();
+document.addEventListener('keydown',e=>{if(!$('#setup').classList.contains('on')||e.target.tagName==='INPUT'&&e.target.type!=='range')return;
+  const k=e.key.toUpperCase(),st=e.shiftKey?5:1;SERVOS.forEach((s,i)=>{if(k===s.k[0]){jog(i,st);selServo=i;markSel();e.preventDefault()}if(k===s.k[1]){jog(i,-st);selServo=i;markSel();e.preventDefault()}})});
+
+/* limits */
+$('#limits').innerHTML=SERVOS.map((s,i)=>`<div class="card lim" id="lim${i}"><h3>s${i+1} · ${s.n}</h3>
+ <div class="rng"><span>мин <b id="lo${i}">–</b></span><span style="flex:1;height:2px;margin:0 12px;background:linear-gradient(90deg,#3f7a4c,var(--acc))"></span><span>макс <b id="hi${i}">–</b></span></div>
+ <div class="row"><button class="btn sm pri" onclick="cmd('lo ${i+1}')">Мин = осы</button><button class="btn sm pri" onclick="cmd('hi ${i+1}')">Макс = осы</button><button class="btn sm" onclick="cmd('unlim ${i+1}')">Шекараны алып тастау</button><button class="btn sm" onclick="spin(${i})">360° тесті</button></div>
+ <div class="ok360">✓ Қарапайым 180° серво, бәрі дұрыс.</div>
+ <div class="warn360">Бұл <b>360° (үздіксіз айналатын)</b> серво. Ол керек бұрышта тоқтай алмайды, сондықтан нүктелер жұмыс істемейді. Қарапайым MG996R 180° сервоға ауыстыру керек.</div></div>`).join('');
+function spin(i){cmd('spin '+(i+1));setTimeout(()=>modal(`<h2>s${i+1} серво не істеді?</h2><p>Қарапайым серво шамамен 25°-қа бұрылып, қайта орнына келеді. 360° серво айнала бастайды да, керек жерде тоқтамайды.</p>
+ <div class="row"><button class="btn pri" onclick="res360(${i},1)">Бұрылып, қайта келді</button><button class="btn warn" onclick="res360(${i},0)">Тоқтамай айналып жатыр</button></div>`),1700)}
+function res360(i,ok){closeModal();const L=$('#lim'+i);L.classList.toggle('p180',!!ok);L.classList.toggle('c360',!ok);try{localStorage.setItem('t360_'+i,ok)}catch(e){}if(!ok){stop();toast('Серво айналуын тоқтатпаса, оның қуатын ажыратыңыз','err')}}
+SERVOS.forEach((s,i)=>{try{const v=localStorage.getItem('t360_'+i);if(v!==null){$('#lim'+i).classList.toggle('p180',v==='1');$('#lim'+i).classList.toggle('c360',v==='0')}}catch(e){}});
+
+/* poses */
+$('#poseList').innerHTML=GROUPS.map(g=>`<div class="pgroup"><h4>${g[0]}</h4>${g[1].map(p=>`<div class="prow" id="pr${p}"><span class="st"></span><div class="nm"><b>${PMETA[p][0]}</b><small>${PMETA[p][1]||PMETA[p.replace(/\d/,'1')][1]}</small></div>
+ <span class="ang mono" id="pa${p}">–</span><button class="btn sm" id="pg${p}" onclick="cmd('go ${p}')">Көрсету</button><button class="btn sm pri" onclick="savePose('${p}')">Сақтау</button></div>`).join('')}</div>`).join('');
+function savePose(p){cmd('save '+p);const r=$('#pr'+p);r.classList.remove('flash');void r.offsetWidth;r.classList.add('flash');toast('«'+PMETA[p][0]+'» нүктесі сақталды','ok')}
+
+/* moisture */
+function onMoist(o){if(o.pot>=0)return;$('#mRaw').textContent=o.raw;$('#mPct').textContent=o.pct;$('#mArc').style.strokeDashoffset=263.9*(1-o.pct/100)}
+$('#dryR').oninput=e=>$('#dryV').textContent=e.target.value+'%';$('#dryR').onchange=e=>cmd('dry '+e.target.value);
+$('#pumpR').oninput=e=>$('#pumpV').textContent=(e.target.value/10).toFixed(1)+' с';$('#pumpR').onchange=e=>cmd('pumpms '+e.target.value*100);
+
+/* color */
+function onColor(o){const bn=Math.max(0,1000-o.rn-o.gn),mx=Math.max(o.rn,o.gn,bn,1);
+  $('#cSw').style.background=`rgb(${Math.round(o.rn/mx*255)},${Math.round(o.gn/mx*255)},${Math.round(bn/mx*255)})`;
+  $('#cRaw').textContent=[o.r,o.g,o.b,o.c].join(' · ');$('#cN').textContent=(o.rn/10).toFixed(1)+'% · '+(o.gn/10).toFixed(1)+'%';
+  $('#cCls').textContent=o.cls>=0?CLS[o.cls].n+' ('+CLS[o.cls].s+')':(o.cls==-1?'бос, қызанақ жоқ':'датчик жауап бермейді');
+  if(o.cls>=0){setTomato(o.cls);if(S.st&&(S.st.cmd==4||S.st.cmd==5)&&o.cls===1){counts[1]++;$('#cn1').textContent=counts[1]}}}
+
+/* IR */
+let learnB=null,learnTimer=null;
+$('#irList').innerHTML=IRN.map((n,b)=>`<div class="irrow" id="irr${b}"><b>${n}</b><code class="mono" id="irc${b}">–</code><button class="btn sm pri" onclick="learn(${b})">Үйрету</button></div>`).join('');
+function learn(b){learnB=b;cmd('learn '+(b==5?'stop':b+1));let t=15;
+  modal(`<h2>«${IRN[b]}» батырмасы</h2><p>Пультті қабылдағышқа бағыттап, осы батырманы басыңыз.</p><div class="count" id="lc">15</div><div class="row"><button class="btn" onclick="closeModal();learnB=null;post('/stop')">Болдырмау</button></div>`);
+  clearInterval(learnTimer);learnTimer=setInterval(()=>{t--;const e=$('#lc');if(e)e.textContent=t;if(t<=0)clearInterval(learnTimer)},1000)}
+function onIr(o){const b=o.btn;if(o.known===0){$('#irLast').textContent='сигнал келді, бірақ пульт танылмады';$('#sIr').textContent='танылмаған сигнал';return}$('#sIr').textContent=b>=0?IRN[b]:'0x'+o.code.toString(16).toUpperCase();$('#irLast').textContent='0x'+o.code.toString(16).toUpperCase()+(b>=0?' · '+IRN[b]:' · тағайындалмаған');
+  if(b>=0){const r=$('#irr'+b);r.classList.remove('hit');void r.offsetWidth;r.classList.add('hit')}}
+
+/* done / errors */
+const ACTN={1:'Тексеру',2:'Суару',3:'Нәтиже',4:'Сұрыптау',5:'Авто'};
+function onDone(o){if(o.stop)toast('Тоқтатылды','err');else toast((ACTN[o.cmd]||'Команда')+': дайын','ok')}
+function onErr(o){if(o.msg==='poses'){const names=missNames(o.miss|(o.grip?0x10000:0));toast('Нүктелер жазылмаған: '+names.join(', '),'err')}
+  else if(o.msg==='tcs')toast('Түс датчигі жауап бермейді. A3, A4, A5 сымдарын тексеріңіз.','err');
+  else if(o.msg==='learn'){closeModal();learnB=null;toast('15 секундта қабылдағышқа ешқандай сигнал келмеді. Пультті қабылдағышқа жақындатып, батареясын және D6, 5V, GND сымдарын тексеріңіз.','err')}
+  else if(o.msg==='learn_unk'){closeModal();learnB=null;toast('Сигнал келді, бірақ бұл пульт танылмады. Басқа пульт қолданып көріңіз.','err')}
+  else if(o.msg==='unknown')toast('Плата команданы түсінбеді. Жаңа прошивка керек болуы мүмкін.','err');
+  else toast('Қате: '+o.msg,'err')}
+
+/* backup / flash */
+function exportCfg(){if(!S.cfg)return toast('Платадан дерек жоқ','err');const blob=new Blob([JSON.stringify({saved:new Date().toISOString(),cfg:S.cfg},null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ferma_nastroiki_'+new Date().toISOString().slice(0,10)+'.json';a.click()}
+$('#impF').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());post('/restore',{cfg:j.cfg||j});toast('Баптаулар платаға жіберілді','ok')}catch(x){toast('Бұл файл сәйкес келмейді','err')}e.target.value=''};
+async function restoreLast(){const r=await fetch('/backup');if(!r.ok)return toast('Көшірме әлі жоқ','err');const j=await r.json();
+  modal(`<h2>Көшірмені қайтарамыз ба?</h2><p><b>${fmtTime(j.saved)}</b> күнгі көшірме платаға жазылады.</p><div class="row"><button class="btn pri" id="rOk">Қайтару</button><button class="btn" onclick="closeModal()">Болдырмау</button></div>`);
+  $('#rOk').onclick=()=>{post('/restore',{cfg:j.cfg});closeModal();toast('Баптаулар қалпына келтірілуде…','ok')}}
+function flashFw(){modal(`<h2>Прошивканы жүктейміз бе?</h2><p>Шамамен 15 секунд алады. Arduino IDE мен порт мониторы жабық болуы керек. Платадағы баптаулар сақталады.</p><div class="row"><button class="btn pri" onclick="post('/flash');closeModal()">Жүктеу</button><button class="btn" onclick="closeModal()">Болдырмау</button></div>`)}
+function onFlash(o){if(o.state==='run')modal(`<h2>Прошивка жүктелуде…</h2><p>${o.msg}</p><div class="job busy" style="justify-content:center"><div class="spin"></div></div>`);
+  else{closeModal();toast(o.msg,o.state==='ok'?'ok':'err')}}
+let rstArm=0;
+function factory(){if(Date.now()-rstArm>3000){rstArm=Date.now();$('#rstBtn').textContent='Өшіру үшін тағы бір рет басыңыз';setTimeout(()=>$('#rstBtn').textContent='Платаның барлық баптауын өшіру',3000);return}
+  cmd('reset yes');toast('Платаның баптаулары өшірілді','err');$('#rstBtn').textContent='Платаның барлық баптауын өшіру'}
+fetch('/info').then(r=>r.json()).then(j=>{$('#bkP').textContent=j.data});
+fetch('/backup').then(r=>r.ok?r.json():null).then(j=>{if(j){hasBackup=!!(j.cfg&&(j.cfg.poseSet||j.cfg.gSet));if(S.cfg)renderCfg();$('#sBak').textContent=$('#bkT').textContent=fmtTime(j.saved)}});
+
+/* ИИ-талдау, камера, бот */
+let flashOn=false;try{flashOn=localStorage.getItem('flash')==='1'}catch(e){}
+function flashT(){flashOn=!flashOn;try{localStorage.setItem('flash',flashOn?'1':'0')}catch(e){}$('#flashB').textContent='Жарқыл: '+(flashOn?'қосулы':'өшірулі');$('#flashB').classList.toggle('on',flashOn)}
+flashOn=!flashOn;flashT();
+function aiRun(photoOnly){if(!S.cam||!S.cam.on){if(photoOnly)return toast('Камера қосылмаған. ESP32-CAM-ды USB арқылы қосыңыз.','err');toast('Камера қосылмаған: тек датчиктер бойынша талдаймын','err')}
+  post('/ai/run',{flash:flashOn,photo:!!photoOnly})}
+let pinArm=0;function newPin(){if(Date.now()-pinArm>3000){pinArm=Date.now();return toast('Жаңа PIN үшін тағы бір рет басыңыз. Бұрынғы телефондар ажыратылады.','err')}post('/cloud/pin');toast('Жаңа PIN-код жасалуда…','ok')}
+let flipV=0;function flipCam(){flipV=S.cam&&S.cam.flip?0:1;post('/cam/flip',{v:flipV})}
+$('#npR').oninput=e=>$('#npV').textContent=e.target.value+'%';$('#npR').onchange=e=>cmd('night '+(S.cfg&&S.cfg.nw?1:0)+' '+e.target.value);
+function airCam(){const a=S.air;return a&&a.at&&(Date.now()/1000-a.at<2700)&&(a.t_!=null||a.h!=null)?a:null}
+function renderEnv(s){s=s||{};const ok=S.conn.ok,dht=ok&&(s.tc>-100||s.ha>=0),ac=!dht&&airCam();
+  const t=ok&&s.tc>-100?s.tc+'°C':ac&&ac.t_!=null?ac.t_+'°C':'–',h=ok&&s.ha>=0?s.ha+'%':ac&&ac.h!=null?ac.h+'%':'–',m=ok&&s.mp&&s.mp[0]>=0?s.mp[0]+'%':'–';
+  $('#tTs').textContent=ac?'ауа температурасы · термометрден':'ауа температурасы';$('#tHs').textContent=ac?'ауа ылғалдылығы · термометрден':'ауа ылғалдылығы';
+  const lx=ok&&s.lx>=0?s.lx:null,night=!!s.nt;
+  $('#tSoil').textContent=m;$('#tT').textContent=t;$('#tH').textContent=h;$('#tL').textContent=lx===null?'–':lx+'%';$('#tLs').textContent=lx===null?'жарық (калибровка керек)':(night?'жарық · түн':'жарық · күн');
+  $('#sAir').textContent=dht||ac?`${t} · ${h}`+(ac?' (камера)':''):'камера оқиды';$('#sLight').textContent=lx===null?(s.lr>=0?'калибровка керек':'–'):`${lx}% · ${night?'түн':'күн'}`;
+  $('#dT').textContent=s.tc>-100?t:ac?t+' (камера)':'әлі оқылған жоқ';$('#dH').textContent=s.ha>=0?h:ac?h+' (камера)':'әлі оқылған жоқ';
+  if(s.lr!==undefined){$('#lRaw').textContent=s.lr;if(lx!==null){$('#lPct').textContent=lx;$('#lArc').style.strokeDashoffset=263.9*(1-lx/100);$('#lDay').textContent=night?'түн':'күн'}else{$('#lPct').textContent='–';$('#lDay').textContent='калибровка керек'}}}
+function onCam(o){S.cam=o;const c=$('#camChip');c.className='src '+(o.on?(o.ok?'ai':'off'):'off');c.textContent=o.on?(o.ok?'камера қосулы · '+o.port:'камера ақаулы'):'камера қосылмаған'}
+function onCloud(o){S.cloud=o;const c=$('#cloudChip');c.className='src '+(o.ok?'ai':'off');c.textContent=o.ok?(o.tg?'бот жұмыс істеп тұр':'бот әлі қосылмаған'):'интернет жоқ';
+  const pin=(o.pin||'----').split('');$('#pinBox').innerHTML=pin.map(x=>`<span>${x==='-'?'–':x}</span>`).join('');
+  $('#botN').textContent=o.bot?'@'+o.bot:(o.ok&&!o.tg?'әлі жасалмаған':'–');$('#botC').textContent=o.ok?String(o.chats||0):'–';
+  $('#botP').textContent=o.ok?'қосулы':'интернет жоқ, бағдарлама өзі талдайды'}
+function onAi(o){const ph=$('#photo');
+  if(o.state==='run'){ph.classList.add('run');$('#aiStep').textContent=o.step==='ai'?'ИИ талдап жатыр…':o.step==='meter'?'Камера термометрді оқып жатыр…':'Суретке түсіріп жатыр…';$('#aiGo').disabled=true;$('#aiText').classList.add('run');
+    if(o.photo)showPhoto(o.photo);if(o.stats)showStats(o.stats);return}
+  ph.classList.remove('run');$('#aiGo').disabled=false;$('#aiText').classList.remove('run');
+  if(o.photo)showPhoto(o.photo);if(o.stats)showStats(o.stats);
+  if(o.state==='photo'){if(o.camErr)toast(o.camErr,'err');return}
+  $('#aiText').textContent=o.text||'–';const src=$('#aiSrc');src.style.display='';
+  src.className='src '+(o.src==='ai'?'ai':'off');src.textContent=o.src==='ai'?'ИИ қорытындысы':'бағдарлама талдауы';
+  const notes=[o.note,o.camErr?('Камера: '+o.camErr):''].filter(Boolean);$('#aiNote').style.display=notes.length?'':'none';$('#aiNote').textContent=notes.join(' · ');
+  $('#aiAt').textContent=o.at?new Date(o.at*1000).toLocaleString('ru-RU',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}):''}
+function showPhoto(ts){const img=$('#aiImg');img.src='/photo/last.jpg?'+ts;img.onload=()=>$('#photo').classList.add('has');
+  const t=$('#aiTm');t.style.display='';t.textContent=ts.slice(9,11)+':'+ts.slice(11,13)+':'+ts.slice(13,15)}
+function showStats(st){const set=(k,v)=>{$('#lb'+k).style.width=(v||0)+'%';$('#lv'+k).textContent=(v||0)+'%'};set('G',st.green);set('Y',st.yellow);set('B',st.brown);
+  $('#lvP').textContent=st.leaf==='dark'?'Сурет қараңғы: «Жарқыл» қосып көріңіз.':st.leaf==='none'?'Камерада өсімдік аз көрінеді: камераны өсімдікке бағыттаңыз.':`Өсімдік кадрдың ${st.plant}%-ын алып тұр.`}
+
+/* статистика */
+let serK=1,resetArm=0;
+$$('#serBtns button').forEach(b=>b.onclick=()=>{serK=+b.dataset.k;$$('#serBtns button').forEach(x=>x.classList.toggle('on',x===b));drawChart()});
+function statReset(){if(Date.now()-resetArm>3000){resetArm=Date.now();return toast('Тазалау үшін тағы бір рет басыңыз','err')}post('/stats/reset');toast('Статистика тазаланды','ok')}
+const DOW=['Жс','Дс','Сс','Ср','Бс','Жм','Сб'];
+function renderStats(){const o=S.stats;if(!o)return;const t=o.today,T=o.total,ml=x=>Math.round(x*(o.mlS||25));
+  const L=v=>v>=1000?(v/1000).toFixed(1).replace('.',',')+' л':v+' мл';
+  $('#kW').textContent=t.water+' рет';$('#kWs').textContent='шамамен '+L(ml(t.pumpS))+' су';
+  $('#kS').textContent=(t.red+t.green)+' қызанақ';$('#kSs').textContent=`қызыл ${t.red} · жасыл ${t.green}`+(t.none?` · бос ${t.none}`:'');
+  $('#kA').textContent=t.ai+' рет';
+  $('#kT').textContent=T.water+' рет';$('#kTs').textContent='суарылды ('+L(ml(T.pumpS))+' су) · '+(T.red+T.green)+' қызанақ сұрыпталды';
+  $('#kSince').textContent='есеп басталды: '+new Date(o.since*1000).toLocaleDateString('ru-RU');
+  counts[0]=t.red;counts[2]=t.green;$('#cn0').textContent=t.red;$('#cn2').textContent=t.green;
+  $('#sWt').textContent=t.water+' рет';$('#sSrt').textContent=(t.red+t.green)+' қызанақ';
+  const mw=Math.max(1,...o.days.map(d=>d.water)),ms=Math.max(1,...o.days.map(d=>d.red+d.green));
+  const lab=d=>{const x=new Date(d.d+'T12:00');return DOW[x.getDay()]+' '+x.getDate()};
+  $('#b7w').innerHTML=o.days.map(d=>`<div class="col"><b>${d.water||''}</b><div class="stk" style="height:${d.water/mw*100}%"><i style="height:100%;background:#4fb3d9"></i></div><small>${lab(d)}</small></div>`).join('');
+  $('#b7s').innerHTML=o.days.map(d=>{const n=d.red+d.green;return `<div class="col"><b>${n||''}</b><div class="stk" style="height:${n/ms*100}%"><i style="height:${n?d.red/n*100:0}%;background:var(--red)"></i><i style="height:${n?d.green/n*100:0}%;background:var(--grn)"></i></div><small>${lab(d)}</small></div>`}).join('');
+  drawChart()}
+function drawChart(){const o=S.stats,box=$('#chart');if(!o)return;
+  const U={1:['%','#4fb3d9'],2:['°C','#f0a23b'],3:['%','#a5dd8f'],4:['%','#ffd66b']}[serK];
+  const pts=o.samples.filter(r=>r[serK]!==null&&r[serK]!==undefined).map(r=>[r[0],r[serK]]);
+  if(pts.length<2){box.innerHTML=`<div class="empty">Мәлімет әлі аз. Датчиктер әр 2 минут сайын жазылады.<br>${serK===2||serK===3?'Термометр камераның кадрында тұрғанын тексеріңіз.':serK===4?'Жарық датчигін Баптау бөлімінде калибрлеңіз.':''}</div>`;return}
+  const W=1000,H=260,pl=46,pr=14,pt=14,pb=30;let x0=pts[0][0],x1=pts[pts.length-1][0];if(x1-x0<600)x1=x0+600;
+  let lo=Math.min(...pts.map(p=>p[1])),hi=Math.max(...pts.map(p=>p[1]));
+  if(serK!==2){lo=0;hi=100}else{lo=Math.floor(lo-2);hi=Math.ceil(hi+2)}
+  const X=t=>pl+(t-x0)/(x1-x0)*(W-pl-pr),Y=v=>pt+(1-(v-lo)/(hi-lo||1))*(H-pt-pb);
+  let g='';for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=Y(v);g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#24402f" stroke-width="1"/><text x="${pl-8}" y="${y+4}" text-anchor="end" font-size="12" fill="#7f9a89">${Math.round(v)}${U[0]}</text>`}
+  for(let i=0;i<=4;i++){const t=x0+(x1-x0)*i/4;g+=`<text x="${X(t)}" y="${H-8}" text-anchor="${i===0?'start':i===4?'end':'middle'}" font-size="12" fill="#7f9a89">${new Date(t*1000).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</text>`}
+  if(serK===1&&S.cfg&&S.cfg.dry){const y=Y(S.cfg.dry);g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#e5533d" stroke-dasharray="6 6" stroke-width="1.5"/><text x="${W-pr}" y="${y-6}" text-anchor="end" font-size="12" fill="#e5533d">құрғақ шегі ${S.cfg.dry}%</text>`}
+  const d=pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join(' ');
+  const area=d+` L${X(pts[pts.length-1][0]).toFixed(1)} ${Y(lo)} L${X(pts[0][0]).toFixed(1)} ${Y(lo)} Z`;
+  const last=pts[pts.length-1];
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${g}<path d="${area}" fill="${U[1]}" opacity=".12"/><path d="${d}" fill="none" stroke="${U[1]}" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/><circle cx="${X(last[0])}" cy="${Y(last[1])}" r="5" fill="${U[1]}"/></svg>`}
+
+/* log */
+function addLog(o){const box=$('#logbox');const d=document.createElement('div');d.className='ll '+(o.kind||'');
+  const t=new Date((o.ts||Date.now()/1000)*1000).toLocaleTimeString('ru-RU');d.innerHTML=`<i>${t}</i><span></span>`;d.lastChild.textContent=o.text;
+  const atEnd=box.scrollTop+box.clientHeight>=box.scrollHeight-30;box.appendChild(d);while(box.children.length>600)box.firstChild.remove();if(atEnd)box.scrollTop=box.scrollHeight}
+function sendRaw(){const v=$('#cmdIn').value.trim();if(!v)return;addLog({kind:'ok',text:'> '+v});cmd(v);$('#cmdIn').value=''}
+$('#cmdIn').addEventListener('keydown',e=>{if(e.key==='Enter')sendRaw()});
+
+showSec('servo');
+</script>
+</body>
+</html>

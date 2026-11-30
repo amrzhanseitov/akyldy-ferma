@@ -12,8 +12,8 @@ Demo video, 18 seconds: [sorting started from the desktop app](docs/media/sortin
 
 - **Sorting.** The arm takes the tomato from its spot and holds it over a TCS3200 colour sensor for about 5 seconds. The board reads the colour every 150 ms and takes the majority. Red goes to the main box, green to the waste box. If the colour is not recognised, the tomato goes back to its spot.
 - **Auto-watering.** When soil moisture drops below 40%, the pump runs for 2 seconds, at most once a minute. The app counts that as about 50 ml, using the pump rating of 25 ml/s. At night, when light is below 60%, auto-watering is off.
-- **AI eye.** An ESP32-CAM photographs the plant, and the desktop app counts green, yellow and brown pixels by itself. With internet, an AI model in the cloud writes a summary in Kazakh. Every 10 minutes it also reads air temperature and humidity from a room thermometer in the frame.
-- **Telegram bot.** Buttons: Readings, Photo + AI, Water, Check, Sort, Auto, Stop. A daily report with a photo comes at 9:00. The bot only obeys a chat that entered the 4-digit PIN shown in the desktop app.
+- **AI eye.** An ESP32-CAM photographs the plant, and the desktop app counts green, yellow and brown pixels by itself. With internet, Llama 4 Scout 17B on Cloudflare Workers AI writes a summary in Kazakh and names the fruits it sees and whether they are ripe. Every 10 minutes it also reads air temperature and humidity from a room thermometer in the frame. Llama 3.2 11B Vision is the fallback model.
+- **Telegram bot** [@Robo_Ferma_bot](https://t.me/Robo_Ferma_bot). Buttons: Readings, Photo + AI, Water, Check, Sort, Auto, Stop. A daily report with a photo comes at 9:00. The bot only obeys a chat that entered the 4-digit PIN shown in the desktop app.
 - **Works offline.** Watering, sorting and the IR remote work without internet. Only the bot and the AI need the cloud.
 
 ## Architecture
@@ -22,7 +22,9 @@ Demo video, 18 seconds: [sorting started from the desktop app](docs/media/sortin
 flowchart LR
     TG["Telegram app<br/>grower's phone"] <--> BOT["Telegram Bot API"]
     BOT <-->|webhook| W["Cloudflare Worker<br/>minifarm.ard-kz.workers.dev"]
-    W <--> AI["AI model<br/>photo and thermometer"]
+    W <--> AI["Workers AI<br/>Llama 4 Scout 17B"]
+    W <--> DO["Durable Object<br/>PIN, chats, command queue"]
+    CRON["Cron Trigger<br/>04:00 UTC"] --> W
     APP["Laptop: AkyldyFerma app<br/>Python, Windows"] <-->|"HTTPS POST + JSON every 5 s<br/>bot commands come back in the reply"| W
     APP <-->|"USB serial 115200, JSON lines"| UNO["Arduino Uno<br/>arm, sensors, pump"]
     APP <-->|"USB serial 115200"| CAM["ESP32-CAM<br/>480x320 JPEG"]
@@ -34,6 +36,8 @@ The desktop app sends `POST` requests with JSON and an `x-key` header to four en
 - `/api/event` for watering, sorting, stop and the daily report.
 - `/api/analyze` with the photo and pixel counts. Returns the AI summary.
 - `/api/meter` with a thermometer photo. Returns temperature and humidity.
+
+Cloudflare services in use: Workers, Workers AI, Durable Objects with SQLite storage, Cron Triggers and Secrets. MQTT and WebSocket are not used. Statistics and charts stay on the laptop.
 
 The access key is not stored in this repository. Keep it in the `FERMA_KEY` environment variable and as a Worker secret.
 
@@ -59,6 +63,7 @@ The Arduino and the camera are powered from the laptop USB. Servos and pump run 
 ```
 firmware/mini_ferma_arduino/   Arduino Uno sketch, firmware 13: arm, sensors, pump, IR, serial protocol
 firmware/ferma_camera/         ESP32-CAM sketch: JPEG snapshots over USB serial
+app/                           desktop app: ferma_app.py, ui.html, requirements.txt
 terraform/                     Cloudflare Worker as code: module farm_worker, dev and prod
 config/nastroiki.json          backup of the board settings: poses, calibration, thresholds
 docs/user-manual-kk.pdf        user manual in Kazakh
@@ -73,9 +78,18 @@ docs/media/                    photo, wiring diagram, demo video
 
 Poses and calibration are stored in the Uno EEPROM. `config/nastroiki.json` is a backup that the desktop app can restore.
 
+## Running the desktop app from source
+
+```bash
+pip install -r app/requirements.txt
+FERMA_KEY=... python app/ferma_app.py
+```
+
+Python 3.12. The app opens `http://127.0.0.1:47615/` in the browser and finds the Arduino and the camera on USB by itself. Without `FERMA_KEY` the farm works locally, but the bot and the AI are off.
+
 ## Infrastructure as code
 
-The Worker is described in Terraform in [terraform/](terraform/README.md). A module `farm_worker` creates the script with its secrets and logs, the workers.dev URL, and on request a KV namespace and the 9:00 report trigger. The `dev` and `prod` workspaces keep separate state.
+The Worker is described in Terraform in [terraform/](terraform/README.md). A module `farm_worker` creates the script with its secrets and logs, the workers.dev URL, the Workers AI and Durable Object bindings and the 9:00 report trigger. The `dev` and `prod` workspaces keep separate state.
 
 ## Serial protocol
 
@@ -105,5 +119,5 @@ Values from `config/nastroiki.json`:
 
 ## Not in this repository yet
 
-- Source of the desktop app: `ferma_app.py` and `ui.html`. The compiled `.exe` is left out on purpose because it contains the cloud access key.
+- The compiled `AkyldyFerma_v10.exe`. It is left out on purpose because it contains the access key.
 - Source of the Cloudflare Worker with the Telegram bot and the AI calls. Terraform expects it in `worker/src/index.js`.
