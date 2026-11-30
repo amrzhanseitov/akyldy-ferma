@@ -2,7 +2,7 @@
 
 A desk-scale smart farm. A robotic arm picks up a tomato, checks its colour and sorts it: ripe red tomatoes go to the main box, green ones to the waste box. The soil sensor is read every 2 seconds, and the pump waters the pot when the soil gets dry. The farm is controlled from an IR remote, a desktop app or a Telegram bot that runs on Cloudflare Workers.
 
-Final project for the course Fundamentals of Cloud Technologies.
+Final project for the course Internet of Things.
 
 ![Top view of the farm](docs/media/farm-top.jpg)
 
@@ -59,6 +59,7 @@ The Arduino and the camera are powered from the laptop USB. Servos and pump run 
 ```
 firmware/mini_ferma_arduino/   Arduino Uno sketch, firmware 13: arm, sensors, pump, IR, serial protocol
 firmware/ferma_camera/         ESP32-CAM sketch: JPEG snapshots over USB serial
+terraform/                     Cloudflare Worker as code: module farm_worker, dev and prod
 config/nastroiki.json          backup of the board settings: poses, calibration, thresholds
 docs/user-manual-kk.pdf        user manual in Kazakh
 docs/media/                    photo, wiring diagram, demo video
@@ -71,6 +72,10 @@ docs/media/                    photo, wiring diagram, demo video
 3. Windows may need the CH340 USB driver from the [WCH site](https://www.wch-ic.com/downloads/CH341SER_EXE.html).
 
 Poses and calibration are stored in the Uno EEPROM. `config/nastroiki.json` is a backup that the desktop app can restore.
+
+## Infrastructure as code
+
+The Worker is described in Terraform in [terraform/](terraform/README.md). A module `farm_worker` creates the script with its secrets and logs, the workers.dev URL, and on request a KV namespace and the 9:00 report trigger. The `dev` and `prod` workspaces keep separate state.
 
 ## Serial protocol
 
@@ -101,5 +106,4 @@ Values from `config/nastroiki.json`:
 ## Not in this repository yet
 
 - Source of the desktop app: `ferma_app.py` and `ui.html`. The compiled `.exe` is left out on purpose because it contains the cloud access key.
-- Source of the Cloudflare Worker with the Telegram bot and the AI calls.
-- `terraform/` with the Cloudflare resources.
+- Source of the Cloudflare Worker with the Telegram bot and the AI calls. Terraform expects it in `worker/src/index.js`.

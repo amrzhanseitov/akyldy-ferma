@@ -1,0 +1,15 @@
+# Copy to envs/dev.tfvars and fill in. *.tfvars files are ignored by git.
+env               = "dev"
+account_id        = "your-cloudflare-account-id"
+workers_subdomain = "your-subdomain"
+
+# Names must match what the Worker code reads from env.
+secrets = {
+  BOT_TOKEN = "telegram-bot-token-of-a-test-bot"
+  FARM_KEY  = "random-key-for-dev"
+}
+
+# Uncomment what the Worker really uses.
+# kv_binding  = "STATE"
+# ai_binding  = "AI"
+# report_cron = "0 4 * * *"

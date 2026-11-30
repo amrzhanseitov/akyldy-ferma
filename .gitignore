@@ -8,6 +8,7 @@
 *.tfstate
 *.tfstate.*
 *.tfvars
+*.plan
 
 # builds: the desktop .exe embeds the cloud key
 *.exe

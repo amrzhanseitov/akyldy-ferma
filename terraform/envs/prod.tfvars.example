@@ -1,0 +1,15 @@
+# Copy to envs/prod.tfvars and fill in. *.tfvars files are ignored by git.
+env               = "prod"
+account_id        = "your-cloudflare-account-id"
+workers_subdomain = "ard-kz"
+
+# Names must match what the Worker code reads from env.
+secrets = {
+  BOT_TOKEN = "telegram-bot-token"
+  FARM_KEY  = "new-farm-access-key"
+}
+
+# Uncomment what the Worker really uses.
+# kv_binding  = "STATE"
+# ai_binding  = "AI"
+# report_cron = "0 4 * * *"
