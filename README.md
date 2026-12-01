@@ -85,7 +85,7 @@ docs/schematic/                Fritzing schematic, PNG and SVG
 
 Poses and calibration are stored in the Uno EEPROM. `config/nastroiki.json` is a backup that the desktop app can restore.
 
-To try the firmware without hardware, open the [Wokwi project](https://wokwi.com/projects/482136090767888385) and press the green play button. It runs the same sketch on an Arduino Uno with four servos, a relay, two LEDs, a DHT11 and the IR remote. The TCS3200 colour sensor is a custom chip written in C.
+To try the firmware without hardware, open the [Wokwi project](https://wokwi.com/projects/482136090767888385) and press the green play button. It runs the same sketch on an Arduino Uno with four servos, a relay, two LEDs, the IR remote and a light sensor. An LED stands in for the pump and a slider for the soil sensor. The TCS3200 colour sensor is a custom chip written in C.
 
 ## Running the desktop app from source
 
