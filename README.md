@@ -14,9 +14,9 @@ Simulation: [the same firmware in Wokwi](https://wokwi.com/projects/482136090767
 
 - **Sorting.** The arm takes the tomato from its spot and holds it over a TCS3200 colour sensor for about 5 seconds. The board reads the colour every 150 ms and takes the majority. Red goes to the main box, green to the waste box. If the colour is not recognised, the tomato goes back to its spot.
 - **Auto-watering.** When soil moisture drops below 40%, the pump runs for 2 seconds, at most once a minute. The app counts that as about 50 ml, using the pump rating of 25 ml/s. At night, when light is below 60%, auto-watering is off.
-- **AI eye.** An ESP32-CAM photographs the plant, and the desktop app counts green, yellow and brown pixels by itself. With internet, Llama 4 Scout 17B on Cloudflare Workers AI writes a summary in Kazakh and names the fruits it sees and whether they are ripe. Every 10 minutes it also reads air temperature and humidity from a room thermometer in the frame. Llama 3.2 11B Vision is the fallback model.
+- **AI eye.** An ESP32-CAM photographs the plant, and the desktop app counts green, yellow and brown pixels by itself. With internet, Llama 4 Scout 17B on Cloudflare Workers AI writes a summary in Kazakh and names the fruits it sees and whether they are ripe. If the optional `GEMINI_KEY` secret is set, the summary and the thermometer reading go to Gemini first and Workers AI is the backup. Every 10 minutes it also reads air temperature and humidity from a room thermometer in the frame. Llama 3.2 11B Vision is the fallback model.
 - **Telegram bot** [@Robo_Ferma_bot](https://t.me/Robo_Ferma_bot). Buttons: Readings, Photo + AI, Water, Check, Sort, Auto, Stop. A daily report with a photo comes at 9:00. The bot only obeys a chat that entered the 4-digit PIN shown in the desktop app.
-- **Works offline.** Watering, sorting and the IR remote work without internet. Only the bot and the AI need the cloud.
+- **Works offline.** Watering, sorting and the IR remote work without internet. Only the bot and the AI need the internet.
 
 ## Architecture
 
@@ -60,16 +60,21 @@ The Arduino and the camera are powered from the laptop USB. Servos and pump run 
 
 ![Wiring diagram](docs/media/wiring.jpg)
 
+The same circuit drawn in Fritzing: [PNG](docs/schematic/mini_ferma_fritzing.png), [SVG](docs/schematic/mini_ferma_fritzing.svg).
+
 ## Repository layout
 
 ```
 firmware/mini_ferma_arduino/   Arduino Uno sketch, firmware 13: arm, sensors, pump, IR, serial protocol
 firmware/ferma_camera/         ESP32-CAM sketch: JPEG snapshots over USB serial
+firmware/system_test/          step-by-step check of every sensor and motor over Serial Monitor
+worker/src/index.js            Cloudflare Worker: Telegram bot, AI analysis, command queue, 9:00 report
 app/                           desktop app: ferma_app.py, ui.html, requirements.txt
 terraform/                     Cloudflare Worker as code: module farm_worker, dev and prod
 config/nastroiki.json          backup of the board settings: poses, calibration, thresholds
 docs/user-manual-kk.pdf        user manual in Kazakh
 docs/media/                    photo, wiring diagram, demo video
+docs/schematic/                Fritzing schematic, PNG and SVG
 ```
 
 ## Flashing the firmware
@@ -121,7 +126,6 @@ Values from `config/nastroiki.json`:
 - night starts when light is below 60%;
 - colour references, red and green share per 1000: red tomato 218 and 168, green tomato 149 and 235.
 
-## Not in this repository yet
+## Not in this repository
 
 - The compiled `AkyldyFerma_v10.exe`. It is left out on purpose because it contains the access key.
-- Source of the Cloudflare Worker with the Telegram bot and the AI calls. Terraform expects it in `worker/src/index.js`.

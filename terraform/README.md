@@ -56,8 +56,8 @@ Secrets live only in `envs/dev.tfvars` and `envs/prod.tfvars`. Those files are i
 ## Run from an empty account
 
 1. Create an API token in the Cloudflare dashboard with the Workers Scripts Edit permission.
-2. Put the Worker code into `worker/src/index.js`.
-3. Copy `envs/dev.tfvars.example` to `envs/dev.tfvars` and fill it in. Secret names, the AI binding and the Durable Object binding and class must match the Worker code.
+2. The Worker code is already in `worker/src/index.js`.
+3. Copy `envs/dev.tfvars.example` to `envs/dev.tfvars` and fill it in: `TG_TOKEN`, `DEVICE_KEY`, `ADMIN_KEY` and optionally `GEMINI_KEY`. The AI binding is `AI`, the Durable Object binding is `HUB` with class `Hub`.
 4. Run:
 
 ```bash
@@ -68,7 +68,7 @@ terraform plan -var-file=envs/dev.tfvars -out=dev.plan
 terraform apply dev.plan
 ```
 
-5. Set the Telegram webhook to the new URL from the `worker_url` output.
+5. Open `<worker_url>/setup?key=<ADMIN_KEY>` once. The Worker sets the Telegram webhook with a secret token and the bot commands itself.
 
 ## Take over the running prod Worker
 
